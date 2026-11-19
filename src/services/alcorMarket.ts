@@ -28,6 +28,8 @@ export type AlcorPoolRow = {
   changeWeek?: number;
   priceA?: number;
   priceB?: number;
+  sqrtPriceX64?: string | number;
+  tick?: number;
   tvlUSD?: number;
   volumeUSD24?: number;
   volumeUSDWeek?: number;

@@ -228,7 +228,9 @@ describe("token.proton logo", () => {
   it("requires a public image URL after a Pinata failure", () => {
     expect(validImageUrl("https://example.com/logo.png")).toBe(true);
     expect(validImageUrl("ipfs://Qm")).toBe(false);
-    expect(imageSrc("http://localhost:8080/tokens/holoxtokens/XDOGE.png")).toBe("/tokens/holoxtokens/XDOGE.png");
+    expect(imageSrc("http://localhost:8080/tokens/holoxtokens/XDOGE.png")).toBe("/tokens/xtokens/XDOGE.png");
+    expect(imageSrc("http://localhost:8080/tokens/holoxtokens/XXRP.png")).toBe("/tokens/xtokenpng/512holoxtokens/XXRP.png");
+    expect(imageSrc("/tokens/xtokens/XXRP.png")).toBe("/tokens/xtokenpng/512holoxtokens/XXRP.png");
     expect(imageSrc("http://127.0.0.1:8080/secret")).toBe("");
     const draft = { ...emptyDraft(), name: "Foo", symbol: "FOO", pinFailed: true };
     expect(tokenStepValid(draft)).toMatch(/Pinata failed/);

@@ -349,6 +349,33 @@ function getAmountBDelta(sqrtA: bigint, sqrtB: bigint, liquidity: bigint, roundU
   return roundUp ? mulDivRoundingUp(liquidity, diff, Q64) : mulDiv(liquidity, diff, Q64);
 }
 
+/**
+ * Raw tokenA / tokenB to deposit for a range at `sqrtPrice`.
+ * A range entirely under the price takes only tokenA. Entirely over takes only tokenB.
+ * A range that holds the price takes both, limited by the smaller side.
+ */
+export function depositForRange(args: {
+  sqrtPrice: bigint;
+  tickLower: number;
+  tickUpper: number;
+  capA: bigint;
+  capB: bigint;
+}): { amountA: bigint; amountB: bigint } {
+  const lo = getSqrtPriceX64AtTick(args.tickLower);
+  const hi = getSqrtPriceX64AtTick(args.tickUpper);
+  const price = args.sqrtPrice;
+  const capA = args.capA > 0n ? args.capA : 0n;
+  const capB = args.capB > 0n ? args.capB : 0n;
+  if (hi <= lo || price <= 0n) return { amountA: 0n, amountB: 0n };
+  if (price <= lo) return { amountA: capA, amountB: 0n };
+  if (price >= hi) return { amountA: 0n, amountB: capB };
+  const fromA = capA > 0n ? getLiquidityForAmount0(price, hi, capA) : 0n;
+  const fromB = capB > 0n ? getLiquidityForAmount1(lo, price, capB) : 0n;
+  if (fromA <= 0n || fromB <= 0n) return { amountA: 0n, amountB: 0n };
+  const liquidity = fromA < fromB ? fromA : fromB;
+  return amountsAtSqrt({ liquidity, sqrtLower: lo, sqrtUpper: hi, sqrtPrice: price });
+}
+
 /** Token amounts a position holds at `sqrtPrice` (Alcor tokenA / tokenB, raw units). */
 export function amountsAtSqrt(args: {
   liquidity: bigint;
