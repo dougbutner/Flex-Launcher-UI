@@ -1,11 +1,11 @@
-import { FLEX_PROGRAMS, PROJECT_CORE_TOKENS, flexAccount, type FlexProgram } from "@/config/launch";
+import { FLEX_PROGRAMS, PROJECT_CORE_TOKENS, alcorTokenId, coreLiquidOf, flexAccount, type FlexProgram } from "@/config/launch";
 import { parseAsset } from "@/services/assets";
 import { CACHE_KEYS } from "@/services/cacheKeys";
-import { fetchSwapPoolsForToken } from "@/services/alcorMarket";
 import { readFlexers, readLaunches, readPresale, readStat } from "@/services/flexTables";
 import { symbolCodeOf } from "@/services/preflight";
 import { liveOr } from "@/services/readThrough";
-import { fetchTopSwapPool, poolCounterparty } from "@/services/alcorMarket";
+import { fetchAccountPositions, fetchSwapPool, fetchSwapPoolsForToken, fetchTopSwapPool, loadVolumeBook, poolCounterparty, tokenDayVolume } from "@/services/alcorMarket";
+import { backingFromPositions } from "@/services/poolSanity";
 import { fetchAlcorUsdPrice } from "@/services/xtokenCatalog";
 import { loadSiteSandbox } from "@/services/siteSandbox";
 
@@ -100,10 +100,11 @@ async function holdersOf(program: FlexProgram, contract: string, symbol: string,
 }
 
 export async function loadFreshBoard(): Promise<BoardToken[]> {
+  const bookPromise = loadVolumeBook().catch(() => null);
   const groups = await Promise.all(
     FLEX_PROGRAMS.map(async (p) => {
       const code = flexAccount(p.id);
-      const rows = await readLaunches(code, 200).catch(() => [] as Record<string, unknown>[]);
+      const rows = await readLaunches(code, 1000).catch(() => [] as Record<string, unknown>[]);
       return rows
         .map((row) => {
           const symbol = symbolCodeOf(pick(row, "token_symbol", "symbol"));
@@ -131,11 +132,13 @@ export async function loadFreshBoard(): Promise<BoardToken[]> {
       };
     })
   );
+  const book = await bookPromise;
   const live = (
     await Promise.all(
       groups.flat().map(async (item) => {
+        const onAlcor = book?.get(alcorTokenId(item.symbol, item.contract))?.pools ?? 0;
         if (item.launched) return { ...item, pre: false };
-        if (!(item.poolId > 0) && !(await readPresale(item.contract, item.symbol).catch(() => null))) return null;
+        if (!(item.poolId > 0) && !(onAlcor > 0) && !(await readPresale(item.contract, item.symbol).catch(() => null))) return null;
         return { ...item, pre: true };
       })
     )
@@ -159,10 +162,41 @@ export async function loadFreshBoard(): Promise<BoardToken[]> {
       const tvl = listed.reduce((sum, row) => sum + (Number(row.tvlUSD) || 0), 0) || Number(pool?.tvlUSD || 0);
       const quoteQty = sideQty(pool, item.quote.symbol, item.quote.contract);
       const liqUsd = tvl > 0 ? tvl : quoteUsd > 0 ? quoteQty * quoteUsd : 0;
-      const backingUsd = quoteUsd > 0 && quoteQty > 0 ? quoteQty * quoteUsd : 0;
-      const volumeUsd = listed.length
-        ? listed.reduce((sum, row) => sum + (Number(row.volumeUSD24) || 0), 0)
-        : Number(pool?.volumeUSD24 || 0);
+      const liquid = coreLiquidOf(item.contract, item.symbol);
+      let backingUsd = quoteUsd > 0 && quoteQty > 0 ? quoteQty * quoteUsd : 0;
+      if (liquid && !liquid.bare) {
+        const positions = (await Promise.all(liquid.owners.map((owner) => fetchAccountPositions(owner)))).flat();
+        const have = new Set(listed.map((row) => Number(row.id)));
+        const extra = (
+          await Promise.all(
+            [...new Set(positions.map((pos) => Number(pos.pool) || 0))]
+              .filter((id) => id > 0 && !have.has(id))
+              .map((id) => fetchSwapPool(id).catch(() => null))
+          )
+        ).filter((row) => row != null);
+        const prices = new Map<string, number>();
+        await Promise.all(
+          liquid.quotes.map(async (q) => {
+            const px =
+              q.symbol === item.quote.symbol && q.contract === item.quote.contract && quoteUsd > 0
+                ? quoteUsd
+                : await fetchAlcorUsdPrice(q.contract, q.symbol).catch(() => 0);
+            prices.set(`${q.contract}:${q.symbol}`, px);
+          })
+        );
+        const summed = backingFromPositions({
+          tokenSymbol: item.symbol,
+          quotes: liquid.quotes.map((q) => ({ symbol: q.symbol, contract: q.contract })),
+          positions,
+          pools: [...listed, ...extra],
+          price: (contract, symbol) => prices.get(`${contract}:${symbol}`) ?? 0,
+        });
+        if (summed.usd > 0) backingUsd = summed.usd;
+      }
+      const key = alcorTokenId(item.symbol, item.contract);
+      const volumeUsd = book
+        ? (book.get(key)?.swap ?? 0)
+        : tokenDayVolume(listed.length ? listed : pool ? [pool] : [], item.symbol, item.contract, usdPrice);
       const holders = await holdersOf(item.program, item.contract, item.symbol, stat);
       return {
         id: `${item.contract}:${item.symbol}`,

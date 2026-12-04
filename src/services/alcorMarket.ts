@@ -31,6 +31,9 @@ export type AlcorPoolRow = {
   sqrtPriceX64?: string | number;
   tick?: number;
   tvlUSD?: number;
+  /** Token A amount traded in the window. Alcor prices this by the token's USD price. */
+  volumeA24?: number;
+  volumeB24?: number;
   volumeUSD24?: number;
   volumeUSDWeek?: number;
   firstSeenAt?: string | number;
@@ -76,6 +79,25 @@ function sameToken(
 
 export function poolTokenIsA(pool: AlcorPoolRow, symbol: string, contract: string): boolean {
   return sameToken(pool.tokenA, symbol, contract);
+}
+
+/**
+ * 24h swap volume the way Alcor's token page does it: this token's side of each
+ * pool (`volumeA24` or `volumeB24`) times the token's USD price. `volumeUSD24`
+ * is the pool's own mark and is only used when the token has no price.
+ */
+export function tokenDayVolume(pools: AlcorPoolRow[], symbol: string, contract: string, usd: number): number {
+  if (!(usd > 0)) return pools.reduce((sum, row) => sum + (Number(row.volumeUSD24) || 0), 0);
+  let usdVol = 0;
+  for (const row of pools) {
+    const qty = sameToken(row.tokenA, symbol, contract)
+      ? Number(row.volumeA24) || 0
+      : sameToken(row.tokenB, symbol, contract)
+        ? Number(row.volumeB24) || 0
+        : 0;
+    usdVol += qty * usd;
+  }
+  return usdVol;
 }
 
 /** Quote per 1 token from a pool swap delta. */
@@ -217,16 +239,27 @@ export async function fetchSwapPool(poolId: number): Promise<AlcorPoolRow | null
 export async function fetchSwapPoolsForToken(symbol: string, contract: string): Promise<AlcorPoolRow[]> {
   const id = alcorTokenId(symbol, contract);
   const load = async (side: "tokenA" | "tokenB") => {
-    try {
-      const res = await fetch(`${ALCOR_POOL}?${side}=${encodeURIComponent(id)}`, {
-        signal: AbortSignal.timeout(20_000),
-      });
-      if (!res.ok) return [] as AlcorPoolRow[];
-      const data = (await res.json()) as AlcorPoolRow[];
-      return Array.isArray(data) ? data : [];
-    } catch {
-      return [] as AlcorPoolRow[];
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch(`${ALCOR_POOL}?${side}=${encodeURIComponent(id)}`, {
+          signal: AbortSignal.timeout(20_000),
+        });
+        if (res.status === 429 || res.status === 503) {
+          await new Promise((r) => setTimeout(r, 500));
+          continue;
+        }
+        if (!res.ok) return [] as AlcorPoolRow[];
+        const data = (await res.json()) as AlcorPoolRow[];
+        return Array.isArray(data) ? data : [];
+      } catch {
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 400));
+          continue;
+        }
+        return [] as AlcorPoolRow[];
+      }
     }
+    return [] as AlcorPoolRow[];
   };
   const [asA, asB] = await Promise.all([load("tokenA"), load("tokenB")]);
   const byId = new Map<number, AlcorPoolRow>();
@@ -235,6 +268,71 @@ export async function fetchSwapPoolsForToken(symbol: string, contract: string): 
     if (poolId > 0) byId.set(poolId, row);
   }
   return [...byId.values()];
+}
+
+const VOLUME_BOOK = "https://proton.alcor.exchange/api/v3/analytics/tokens";
+const VOLUME_TTL_MS = 30_000;
+
+export type DayVolume = { swap: number; pools: number };
+
+let volumeBook: { at: number; rows: Map<string, DayVolume> } | null = null;
+let volumeInflight: Promise<Map<string, DayVolume>> | null = null;
+
+type VolumeItem = { id?: string; volume?: { swap?: number }; pairs?: { pools?: number } };
+
+async function volumePage(page: number): Promise<{ items: VolumeItem[]; total: number }> {
+  let last = "volume";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const res = await fetch(`${VOLUME_BOOK}?window=24h&limit=500&page=${page}&sort=volume`, {
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (res.status === 429 || res.status === 503) {
+      last = String(res.status);
+      await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+      continue;
+    }
+    if (!res.ok) throw new Error(String(res.status));
+    const data = (await res.json()) as { items?: VolumeItem[]; total?: number };
+    if (!Array.isArray(data.items)) throw new Error("volume");
+    return { items: data.items, total: Number(data.total) || data.items.length };
+  }
+  throw new Error(last);
+}
+
+function storeVolume(items: VolumeItem[], into: Map<string, DayVolume>) {
+  for (const item of items) {
+    const id = String(item.id || "").toLowerCase();
+    if (!id) continue;
+    into.set(id, { swap: Number(item.volume?.swap) || 0, pools: Number(item.pairs?.pools) || 0 });
+  }
+}
+
+/**
+ * Every Alcor token's 24h swap volume, keyed by `symbol-contract`.
+ * One paged read, so a token is not dropped when a per-pool query fails.
+ * This is the figure on the Alcor token page (`volume.swap`).
+ */
+export async function loadVolumeBook(): Promise<Map<string, DayVolume>> {
+  if (volumeBook && Date.now() - volumeBook.at < VOLUME_TTL_MS) return volumeBook.rows;
+  if (volumeInflight) return volumeInflight;
+  volumeInflight = (async () => {
+    const first = await volumePage(1);
+    const rows = new Map<string, DayVolume>();
+    if (!(first.total > 0)) throw new Error("volume");
+    storeVolume(first.items, rows);
+    const pages = Math.ceil(first.total / 500);
+    if (pages > 1) {
+      const rest = await Promise.all(
+        Array.from({ length: pages - 1 }, (_, i) => volumePage(i + 2))
+      );
+      for (const page of rest) storeVolume(page.items, rows);
+    }
+    volumeBook = { at: Date.now(), rows };
+    return rows;
+  })().finally(() => {
+    volumeInflight = null;
+  });
+  return volumeInflight;
 }
 
 /** Deepest AMM pool for this token, either side. */

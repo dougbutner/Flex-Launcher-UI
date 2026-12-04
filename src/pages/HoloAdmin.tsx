@@ -17,11 +17,14 @@ import {
   holoNeedsProof,
   holoReflectionSplit,
   holoSchedule,
+  mergeHoloChain,
   type HoloBand,
   type HoloFees,
   type HoloToken,
 } from "@/config/holoLaunch";
+import { HoloListing } from "@/components/holo/HoloListing";
 import type { LaunchDraft } from "@/hooks/useLaunchDraft";
+import { emptyListingDraft, type ListingDraft } from "@/services/listingHelper";
 import { useWallet } from "@/hooks/useWallet";
 import { parseAsset } from "@/services/assets";
 import { readFlexpools, readLaunch, readLaunches, readPresale, readSettings, readStat } from "@/services/flexTables";
@@ -41,6 +44,7 @@ type RowSave = {
   proofPoolId?: string;
   goliveTx?: string;
   band?: HoloBand;
+  listing?: ListingDraft;
   txs?: Partial<LaunchDraft>;
 };
 
@@ -133,18 +137,6 @@ async function chainTx(
   return { txs, launched, band };
 }
 
-function mergeTx(local: Partial<LaunchDraft> | undefined, found: Partial<LaunchDraft>): Partial<LaunchDraft> {
-  const txs = { ...local };
-  for (const key of HOLO_TX_KEYS) {
-    if (key === "poolId") {
-      if (!(Number(txs.poolId) > 0) && Number(found.poolId) > 0) txs.poolId = found.poolId;
-      continue;
-    }
-    if (!txs[key] && found[key]) txs[key] = found[key];
-  }
-  return txs;
-}
-
 export default function HoloAdmin() {
   const { actor, isLoggedIn, transact } = useWallet();
   const allowed = actor?.toLowerCase() === HOLO_ISSUER;
@@ -208,6 +200,30 @@ export default function HoloAdmin() {
       setMarks(nextMarks);
       setPrec(nextPrec);
       setUsd(Object.fromEntries(prices));
+      const founds = await Promise.all(
+        HOLO_TOKENS.map(async (t) => {
+          const quotePrecision = t.quoteId === "xtoken" ? nextPrec[t.quoteSymbol] || t.quotePrecision : t.quotePrecision;
+          return { symbol: t.symbol, found: await chainTx(t, quotePrecision) };
+        })
+      );
+      if (!live) return;
+      setSave((s) => {
+        let rows = s.rows;
+        let changed = false;
+        for (const item of founds) {
+          const prev = rows[item.symbol] ?? {};
+          const next = mergeHoloChain(prev, item.found);
+          const same =
+            HOLO_TX_KEYS.every((key) => next.txs?.[key] === prev.txs?.[key]) &&
+            (next.goliveTx || "") === (prev.goliveTx || "") &&
+            next.band === prev.band;
+          if (same) continue;
+          if (!changed) rows = { ...rows };
+          changed = true;
+          rows[item.symbol] = next;
+        }
+        return changed ? { ...s, rows } : s;
+      });
       setBooting(false);
     })();
     return () => {
@@ -234,12 +250,10 @@ export default function HoloAdmin() {
       if (!live) return;
       setSave((s) => {
         const prev = s.rows[token.symbol] ?? {};
-        const txs = mergeTx(prev.txs, found.txs);
-        const goliveTx = prev.goliveTx || (found.launched ? "onchain" : "");
-        const band = prev.band ?? found.band ?? undefined;
-        const sameTx = HOLO_TX_KEYS.every((key) => txs[key] === prev.txs?.[key]);
-        if (sameTx && goliveTx === (prev.goliveTx || "") && band === prev.band) return s;
-        return { ...s, rows: { ...s.rows, [token.symbol]: { ...prev, txs, goliveTx, band } } };
+        const next = mergeHoloChain(prev, found);
+        const sameTx = HOLO_TX_KEYS.every((key) => next.txs?.[key] === prev.txs?.[key]);
+        if (sameTx && (next.goliveTx || "") === (prev.goliveTx || "") && next.band === prev.band) return s;
+        return { ...s, rows: { ...s.rows, [token.symbol]: next } };
       });
     });
     return () => {
@@ -636,6 +650,12 @@ export default function HoloAdmin() {
           )}
         </section>
       ) : null}
+
+      <HoloListing
+        token={token}
+        draft={row?.listing ?? { ...emptyListingDraft(token.symbol), url: "https://flex.report", desc: `Holographic ${token.quoteSymbol}.` }}
+        onDraft={(listing) => patchRow({ listing })}
+      />
     </div>
   );
 }

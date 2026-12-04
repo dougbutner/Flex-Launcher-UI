@@ -319,7 +319,9 @@ export type CoreQuote = { symbol: string; contract: string };
 
 /**
  * Pure backing for the four project tokens.
- * EASY: hands.mon3y positions in the five stables.
+ * EASY: hands.mon3y positions in the seven stables (five xtoken/XMD stables
+ * plus USDC and USDT on wrap.alcor). XPR pool 4512 and METAL pool 5926 are
+ * trading pools, counted in 24h volume, not in this backing.
  * WON: every EASY position on w3won or hands.money.
  * GRAMS: every hands.mon3y XPAXG position.
  * MEME: no pure backing.
@@ -341,6 +343,8 @@ export const CORE_LIQUID: readonly {
       { symbol: "XMD", contract: XMD_TOKEN },
       { symbol: "XPYUSD", contract: XTOKENS },
       { symbol: "XPAX", contract: XTOKENS },
+      { symbol: "USDC", contract: WRAP_ALCOR },
+      { symbol: "USDT", contract: WRAP_ALCOR },
     ],
     bare: false,
   },

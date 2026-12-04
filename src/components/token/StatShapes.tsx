@@ -301,7 +301,7 @@ export function TrackPair({
     <figure className="bg-[#0d0d0d] px-3 py-3">
       <FigureTitle
         label="Volume and backing"
-        explain="Left bar is the sum of Alcor volumeUSD24 on this token's pools. Right bar is quote in the locked position times the Alcor USD price of that quote."
+        explain="Left bar is Alcor's 24h swap volume for this token. Right bar is quote in the locked position times the Alcor USD price of that quote."
       />
       <svg viewBox="0 0 240 168" className="mt-2 block w-full" role="img" aria-label="24h volume next to pure backing">
         {rows.map((row, i) => {

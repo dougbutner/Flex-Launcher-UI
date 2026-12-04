@@ -34,7 +34,7 @@ const xt = (quoteSymbol: string, quotePrecision: number, logo = quoteSymbol): Pi
   quoteContract: XTOKENS,
   quotePrecision,
   quoteId: "xtoken",
-  logo: `/tokens/holoxtokens/${logo}.png`,
+  logo: `/tokens/xtokens/${logo}.png`,
 });
 
 /** Wednesday order starting 2026-10-28. */
@@ -46,11 +46,11 @@ export const HOLO_TOKENS: HoloToken[] = [
     quoteContract: WRAP_ALCOR,
     quotePrecision: 6,
     quoteId: "wrap",
-    logo: "/tokens/holoxtokens/XUSDC.png",
+    logo: "/tokens/xtokens/XUSDC.png",
   },
   { symbol: "HOLOBTC", ...xt("XBTC", 8) },
   { symbol: "HOLOETH", ...xt("XETH", 8) },
-  { symbol: "HOLOXRP", ...xt("XXRP", 6) },
+  { symbol: "HOLOXRP", ...xt("XXRP", 6), logo: "/tokens/xtokenpng/512holoxtokens/XXRP.png" },
   { symbol: "HEASY", quoteSymbol: "EASY", quoteContract: MON3Y, quotePrecision: 6, quoteId: "easy", logo: "/tokens/easy.png" },
   { symbol: "HOLOSOL", ...xt("XSOL", 6) },
   { symbol: "HGRAMS", quoteSymbol: "GRAMS", quoteContract: "gold.mon3y", quotePrecision: 6, quoteId: "grams", logo: "/tokens/grams.png" },
@@ -61,6 +61,7 @@ export const HOLO_TOKENS: HoloToken[] = [
   { symbol: "HOLOXMT", ...xt("XMT", 8) },
   { symbol: "HOLOXDC", ...xt("XDC", 4) },
   { symbol: "HPAXG", ...xt("XPAXG", 8) },
+  { symbol: "HMETAL", ...xt("METAL", 8) },
 ];
 
 export type HoloFees = {
@@ -107,6 +108,23 @@ export const HOLO_TX_KEYS = [
 ] as const;
 
 export type HoloTxKey = (typeof HOLO_TX_KEYS)[number];
+
+export const HOLO_PRECISION = 6;
+
+export function mergeHoloChain<T extends { txs?: Partial<LaunchDraft>; goliveTx?: string; band?: HoloBand | null }>(
+  prev: T,
+  found: { txs: Partial<LaunchDraft>; launched: boolean; band: HoloBand | null }
+): T {
+  const txs = { ...(prev.txs ?? {}) };
+  for (const key of HOLO_TX_KEYS) {
+    if (key === "poolId") {
+      if (!(Number(txs.poolId) > 0) && Number(found.txs.poolId) > 0) txs.poolId = found.txs.poolId;
+      continue;
+    }
+    if (!txs[key] && found.txs[key]) txs[key] = found.txs[key] as never;
+  }
+  return { ...prev, txs, goliveTx: prev.goliveTx || (found.launched ? "onchain" : ""), band: prev.band ?? found.band ?? undefined };
+}
 
 export function holoNeedsProof(token: HoloToken): boolean {
   return token.quoteId !== "easy" && token.quoteId !== "grams";

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { amountsAtSqrt } from "@/services/launchMath";
+import { tokenDayVolume } from "@/services/alcorMarket";
 import { backingFromPositions, buildSanity, backingShares, midQuotePerToken, splitCommunityLp } from "@/services/poolSanity";
 import { getSqrtPriceX64AtTick } from "@/services/tickMath";
 
@@ -209,6 +210,50 @@ describe("pool sanity", () => {
     expect(summed.usd).toBeCloseTo(15.5, 8);
     expect(summed.marks.map((row) => row.symbol)).toEqual(["XUSDT", "XUSDC", "XMD"]);
     expect(summed.marks[2].quoteQty).toBe(3);
+  });
+
+  it("keeps wrapped USDC only when the pool contract is wrap.alcor", () => {
+    const summed = backingFromPositions({
+      tokenSymbol: "EASY",
+      quotes: [{ symbol: "USDC", contract: "wrap.alcor" }],
+      positions: [
+        { id: 1, pool: 11807, amountA: "100.000000 EASY", amountB: "10.000000 USDC" },
+        { id: 2, pool: 99, amountA: "40.000000 EASY", amountB: "8.000000 USDC" },
+      ],
+      pools: [
+        { id: 11807, tokenA: { symbol: "EASY", contract: "mon3y" }, tokenB: { symbol: "USDC", contract: "wrap.alcor" } },
+        { id: 99, tokenA: { symbol: "EASY", contract: "mon3y" }, tokenB: { symbol: "USDC", contract: "other" } },
+      ],
+      price: () => 1,
+    });
+    expect(summed.usd).toBe(10);
+    expect(summed.tokens).toBe(100);
+    expect(summed.marks.map((row) => row.poolId)).toEqual([11807]);
+  });
+
+  it("prices 24h volume from the token side, not the pool's dollar mark", () => {
+    const vol = tokenDayVolume(
+      [
+        {
+          id: 4512,
+          volumeUSD24: 999,
+          volumeB24: 1000,
+          tokenA: { symbol: "XPR", contract: "eosio.token" },
+          tokenB: { symbol: "EASY", contract: "mon3y" },
+        },
+        {
+          id: 5926,
+          volumeUSD24: 50,
+          volumeA24: 200,
+          tokenA: { symbol: "EASY", contract: "mon3y" },
+          tokenB: { symbol: "METAL", contract: "xtokens" },
+        },
+      ],
+      "EASY",
+      "mon3y",
+      0.02
+    );
+    expect(vol).toBeCloseTo(1000 * 0.02 + 200 * 0.02, 8);
   });
 
   it("uses settled backing amounts instead of tick math", () => {

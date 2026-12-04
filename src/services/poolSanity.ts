@@ -1,6 +1,6 @@
-import { SWAP_ALCOR, coreLiquidOf } from "@/config/launch";
+import { SWAP_ALCOR, alcorTokenId, coreLiquidOf } from "@/config/launch";
 import { assetAmountNumber, parseAsset } from "@/services/assets";
-import { fetchAccountPositions, fetchSwapPool, fetchSwapPoolsForToken, type AlcorLpPosition, type AlcorPoolRow } from "@/services/alcorMarket";
+import { fetchAccountPositions, fetchSwapPool, fetchSwapPoolsForToken, loadVolumeBook, tokenDayVolume, type AlcorLpPosition, type AlcorPoolRow } from "@/services/alcorMarket";
 import { readAccounts, readLock, readPool, readPosition, readPositions } from "@/services/flexTables";
 import { amountsAtSqrt } from "@/services/launchMath";
 import { getSqrtPriceX64AtTick } from "@/services/tickMath";
@@ -363,6 +363,8 @@ export function backingFromPositions(args: {
   quotes: { symbol: string; contract: string }[];
   positions: AlcorLpPosition[];
   price: (contract: string, symbol: string) => number;
+  /** When a position's pool is here, the quote side must match that contract. */
+  pools?: AlcorPoolRow[];
 }): { usd: number; tokens: number; marks: BackingMark[] } {
   const tokenSym = args.tokenSymbol.toUpperCase();
   const seen = new Set<number>();
@@ -381,6 +383,15 @@ export function backingFromPositions(args: {
       const tokenSide = a.symbol === tokenSym ? a : b.symbol === tokenSym ? b : null;
       const quoteSide = tokenSide === a ? b : tokenSide === b ? a : null;
       if (!tokenSide || !quoteSide || quoteSide.symbol !== quote.symbol.toUpperCase()) continue;
+      if (args.pools && quote.contract) {
+        const pool = args.pools.find((row) => Number(row.id) === Number(pos.pool));
+        if (pool) {
+          const side = [pool.tokenA, pool.tokenB].find(
+            (s) => s?.symbol?.toUpperCase() === quote.symbol.toUpperCase()
+          );
+          if (!side || (side.contract || "").toLowerCase() !== quote.contract.toLowerCase()) continue;
+        }
+      }
       if (id > 0) seen.add(id);
       const quoteQty = Number(quoteSide.amount);
       const tokenQty = Number(tokenSide.amount);
@@ -486,6 +497,22 @@ async function quoteBookUsd(
   return { usd, unpriced, backing: backingShares(priced), poolBook };
 }
 
+/** Alcor token-page 24h swap volume. Falls back to the side-times-price sum. */
+async function daySwapVolume(
+  symbol: string,
+  contract: string,
+  pools: AlcorPoolRow[] | null,
+  usd: number
+): Promise<number | null> {
+  try {
+    const book = await loadVolumeBook();
+    const key = alcorTokenId(symbol, contract);
+    return book.has(key) ? (book.get(key)?.swap ?? 0) : 0;
+  } catch {
+    return pools ? tokenDayVolume(pools, symbol, contract, usd) : null;
+  }
+}
+
 async function readLockedPosition(args: {
   poolId: number;
   positionId: number;
@@ -562,7 +589,6 @@ export async function loadPoolSanity(args: {
 
   let allPoolsQuoteUsd: number | null = null;
   let unpricedPools = 0;
-  let volumeUsd24: number | null = null;
   let backing: BackingSlice[] = [];
   let poolBook: PoolBookRow[] = [];
   if (listed) {
@@ -571,8 +597,8 @@ export async function loadPoolSanity(args: {
     unpricedPools = book.unpriced;
     backing = book.backing;
     poolBook = book.poolBook;
-    volumeUsd24 = listed.reduce((sum, row) => sum + (Number(row.volumeUSD24) || 0), 0);
   }
+  const volumeUsd24 = await daySwapVolume(args.symbol, args.contract, listed, tokenUsd);
   const listedMain = listed?.find((row) => Number(row.id) === args.poolId);
   const reportedTvl = Number(mainPool?.tvlUSD) || Number(listedMain?.tvlUSD) || 0;
   const tokenQty = assetAmountNumber(String((tokenIsA ? tokenA : tokenB)?.quantity ?? ""));
@@ -633,6 +659,19 @@ export async function loadCoreSanity(args: {
       prices.set(`${q.contract}:${q.symbol}`, await fetchAlcorUsdPrice(q.contract, q.symbol).catch(() => 0));
     })
   );
+  const have = new Set((listed ?? []).map((row) => Number(row.id)));
+  const missing = [
+    ...new Set(
+      nests
+        .flat()
+        .map((pos) => Number(pos.pool) || 0)
+        .filter((id) => id > 0 && !have.has(id))
+    ),
+  ];
+  const extra = (
+    await Promise.all(missing.map((id) => fetchSwapPool(id).catch(() => null)))
+  ).filter((row): row is AlcorPoolRow => row != null);
+  const pools = [...(listed ?? []), ...extra];
   const summed = spec.bare
     ? { usd: 0, tokens: 0, marks: [] as BackingMark[] }
     : backingFromPositions({
@@ -640,6 +679,7 @@ export async function loadCoreSanity(args: {
         quotes: spec.quotes.map((q) => ({ symbol: q.symbol, contract: q.contract })),
         positions: nests.flat(),
         price: (contract, symbol) => prices.get(`${contract}:${symbol}`) ?? 0,
+        pools,
       });
   const one = spec.quotes.length === 1 ? spec.quotes[0] : null;
   const quoteUsd = one ? (prices.get(`${one.contract}:${one.symbol}`) ?? 0) : 1;
@@ -648,7 +688,6 @@ export async function loadCoreSanity(args: {
 
   let allPoolsQuoteUsd: number | null = null;
   let unpricedPools = 0;
-  let volumeUsd24: number | null = null;
   let backing: BackingSlice[] = [];
   let poolBook: PoolBookRow[] = [];
   if (listed) {
@@ -657,8 +696,8 @@ export async function loadCoreSanity(args: {
     unpricedPools = book.unpriced;
     backing = book.backing;
     poolBook = book.poolBook;
-    volumeUsd24 = listed.reduce((sum, row) => sum + (Number(row.volumeUSD24) || 0), 0);
   }
+  const volumeUsd24 = await daySwapVolume(args.symbol, args.contract, listed, tokenUsd);
   const poolIds = new Set(summed.marks.map((row) => row.poolId));
   const reportedTvl = (listed ?? [])
     .filter((row) => poolIds.has(Number(row.id)))

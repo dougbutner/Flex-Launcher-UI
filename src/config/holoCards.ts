@@ -42,7 +42,7 @@ export type CardLayers = {
 };
 
 export type CardSettings = {
-  symbol: CardToken;
+  symbol: string;
   foil: FoilId;
   rank: string;
   pattern: PatternId;

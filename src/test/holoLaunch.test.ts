@@ -9,6 +9,7 @@ import {
   holoPriceBand,
   holoReflectionSplit,
   holoSchedule,
+  mergeHoloChain,
 } from "@/config/holoLaunch";
 import { insidersStepValid } from "@/services/insidersClub";
 import { taxCreateValid } from "@/services/taxRates";
@@ -31,6 +32,7 @@ describe("holo releases", () => {
       "HOLOXMT",
       "HOLOXDC",
       "HPAXG",
+      "HMETAL",
     ]);
     expect(new Date(2026, 9, 28).getDay()).toBe(3);
     expect(holoSchedule(0)).toEqual({ insider: "2026-10-28T00:00:00", launch: "2026-11-27T00:00:00" });
@@ -126,5 +128,17 @@ describe("holo releases", () => {
     const replay = planFromDraft({ ...draft, ...again, fee: again!.fee, priceLower: again!.priceLower, priceUpper: again!.priceUpper });
     expect(replay?.tickLower).toBe(plan!.tickLower);
     expect(replay?.tickUpper).toBe(plan!.tickUpper);
+  });
+
+  it("fills an empty launch row from chain without erasing a signed step", () => {
+    const next = mergeHoloChain(
+      { txs: { createTx: "abc" }, goliveTx: "" },
+      { txs: { createTx: "onchain", mintTx: "onchain", poolId: 9 }, launched: true, band: { priceLower: "1", priceUpper: "2", fee: 10000 } }
+    );
+    expect(next.txs?.createTx).toBe("abc");
+    expect(next.txs?.mintTx).toBe("onchain");
+    expect(next.txs?.poolId).toBe(9);
+    expect(next.goliveTx).toBe("onchain");
+    expect(next.band?.fee).toBe(10000);
   });
 });

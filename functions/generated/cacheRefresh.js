@@ -364,22 +364,22 @@ var require_utils = __commonJS({
       return lo >>> 0;
     }
     exports.sum64_5_lo = sum64_5_lo;
-    function rotr64_hi(ah, al, num) {
-      var r = al << 32 - num | ah >>> num;
+    function rotr64_hi(ah, al, num3) {
+      var r = al << 32 - num3 | ah >>> num3;
       return r >>> 0;
     }
     exports.rotr64_hi = rotr64_hi;
-    function rotr64_lo(ah, al, num) {
-      var r = ah << 32 - num | al >>> num;
+    function rotr64_lo(ah, al, num3) {
+      var r = ah << 32 - num3 | al >>> num3;
       return r >>> 0;
     }
     exports.rotr64_lo = rotr64_lo;
-    function shr64_hi(ah, al, num) {
-      return ah >>> num;
+    function shr64_hi(ah, al, num3) {
+      return ah >>> num3;
     }
     exports.shr64_hi = shr64_hi;
-    function shr64_lo(ah, al, num) {
-      var r = ah << 32 - num | al >>> num;
+    function shr64_lo(ah, al, num3) {
+      var r = ah << 32 - num3 | al >>> num3;
       return r >>> 0;
     }
     exports.shr64_lo = shr64_lo;
@@ -1820,11 +1820,11 @@ var require_bn = __commonJS({
         }
       } catch (e) {
       }
-      BN2.isBN = function isBN(num) {
-        if (num instanceof BN2) {
+      BN2.isBN = function isBN(num3) {
+        if (num3 instanceof BN2) {
           return true;
         }
-        return num !== null && typeof num === "object" && num.constructor.wordSize === BN2.wordSize && Array.isArray(num.words);
+        return num3 !== null && typeof num3 === "object" && num3.constructor.wordSize === BN2.wordSize && Array.isArray(num3.words);
       };
       BN2.max = function max(left, right) {
         if (left.cmp(right) > 0) return left;
@@ -2345,12 +2345,12 @@ var require_bn = __commonJS({
         var hi = this._countBits(w);
         return (this.length - 1) * 26 + hi;
       };
-      function toBitArray(num) {
-        var w = new Array(num.bitLength());
+      function toBitArray(num3) {
+        var w = new Array(num3.bitLength());
         for (var bit = 0; bit < w.length; bit++) {
           var off = bit / 26 | 0;
           var wbit = bit % 26;
-          w[bit] = (num.words[off] & 1 << wbit) >>> wbit;
+          w[bit] = (num3.words[off] & 1 << wbit) >>> wbit;
         }
         return w;
       }
@@ -2391,60 +2391,60 @@ var require_bn = __commonJS({
         }
         return this;
       };
-      BN2.prototype.iuor = function iuor(num) {
-        while (this.length < num.length) {
+      BN2.prototype.iuor = function iuor(num3) {
+        while (this.length < num3.length) {
           this.words[this.length++] = 0;
         }
-        for (var i = 0; i < num.length; i++) {
-          this.words[i] = this.words[i] | num.words[i];
+        for (var i = 0; i < num3.length; i++) {
+          this.words[i] = this.words[i] | num3.words[i];
         }
         return this.strip();
       };
-      BN2.prototype.ior = function ior(num) {
-        assert((this.negative | num.negative) === 0);
-        return this.iuor(num);
+      BN2.prototype.ior = function ior(num3) {
+        assert((this.negative | num3.negative) === 0);
+        return this.iuor(num3);
       };
-      BN2.prototype.or = function or(num) {
-        if (this.length > num.length) return this.clone().ior(num);
-        return num.clone().ior(this);
+      BN2.prototype.or = function or(num3) {
+        if (this.length > num3.length) return this.clone().ior(num3);
+        return num3.clone().ior(this);
       };
-      BN2.prototype.uor = function uor(num) {
-        if (this.length > num.length) return this.clone().iuor(num);
-        return num.clone().iuor(this);
+      BN2.prototype.uor = function uor(num3) {
+        if (this.length > num3.length) return this.clone().iuor(num3);
+        return num3.clone().iuor(this);
       };
-      BN2.prototype.iuand = function iuand(num) {
+      BN2.prototype.iuand = function iuand(num3) {
         var b;
-        if (this.length > num.length) {
-          b = num;
+        if (this.length > num3.length) {
+          b = num3;
         } else {
           b = this;
         }
         for (var i = 0; i < b.length; i++) {
-          this.words[i] = this.words[i] & num.words[i];
+          this.words[i] = this.words[i] & num3.words[i];
         }
         this.length = b.length;
         return this.strip();
       };
-      BN2.prototype.iand = function iand(num) {
-        assert((this.negative | num.negative) === 0);
-        return this.iuand(num);
+      BN2.prototype.iand = function iand(num3) {
+        assert((this.negative | num3.negative) === 0);
+        return this.iuand(num3);
       };
-      BN2.prototype.and = function and(num) {
-        if (this.length > num.length) return this.clone().iand(num);
-        return num.clone().iand(this);
+      BN2.prototype.and = function and(num3) {
+        if (this.length > num3.length) return this.clone().iand(num3);
+        return num3.clone().iand(this);
       };
-      BN2.prototype.uand = function uand(num) {
-        if (this.length > num.length) return this.clone().iuand(num);
-        return num.clone().iuand(this);
+      BN2.prototype.uand = function uand(num3) {
+        if (this.length > num3.length) return this.clone().iuand(num3);
+        return num3.clone().iuand(this);
       };
-      BN2.prototype.iuxor = function iuxor(num) {
+      BN2.prototype.iuxor = function iuxor(num3) {
         var a;
         var b;
-        if (this.length > num.length) {
+        if (this.length > num3.length) {
           a = this;
-          b = num;
+          b = num3;
         } else {
-          a = num;
+          a = num3;
           b = this;
         }
         for (var i = 0; i < b.length; i++) {
@@ -2458,17 +2458,17 @@ var require_bn = __commonJS({
         this.length = a.length;
         return this.strip();
       };
-      BN2.prototype.ixor = function ixor(num) {
-        assert((this.negative | num.negative) === 0);
-        return this.iuxor(num);
+      BN2.prototype.ixor = function ixor(num3) {
+        assert((this.negative | num3.negative) === 0);
+        return this.iuxor(num3);
       };
-      BN2.prototype.xor = function xor(num) {
-        if (this.length > num.length) return this.clone().ixor(num);
-        return num.clone().ixor(this);
+      BN2.prototype.xor = function xor(num3) {
+        if (this.length > num3.length) return this.clone().ixor(num3);
+        return num3.clone().ixor(this);
       };
-      BN2.prototype.uxor = function uxor(num) {
-        if (this.length > num.length) return this.clone().iuxor(num);
-        return num.clone().iuxor(this);
+      BN2.prototype.uxor = function uxor(num3) {
+        if (this.length > num3.length) return this.clone().iuxor(num3);
+        return num3.clone().iuxor(this);
       };
       BN2.prototype.inotn = function inotn(width) {
         assert(typeof width === "number" && width >= 0);
@@ -2505,25 +2505,25 @@ var require_bn = __commonJS({
         }
         return this.strip();
       };
-      BN2.prototype.iadd = function iadd(num) {
+      BN2.prototype.iadd = function iadd(num3) {
         var r;
-        if (this.negative !== 0 && num.negative === 0) {
+        if (this.negative !== 0 && num3.negative === 0) {
           this.negative = 0;
-          r = this.isub(num);
+          r = this.isub(num3);
           this.negative ^= 1;
           return this._normSign();
-        } else if (this.negative === 0 && num.negative !== 0) {
-          num.negative = 0;
-          r = this.isub(num);
-          num.negative = 1;
+        } else if (this.negative === 0 && num3.negative !== 0) {
+          num3.negative = 0;
+          r = this.isub(num3);
+          num3.negative = 1;
           return r._normSign();
         }
         var a, b;
-        if (this.length > num.length) {
+        if (this.length > num3.length) {
           a = this;
-          b = num;
+          b = num3;
         } else {
-          a = num;
+          a = num3;
           b = this;
         }
         var carry = 0;
@@ -2548,35 +2548,35 @@ var require_bn = __commonJS({
         }
         return this;
       };
-      BN2.prototype.add = function add(num) {
+      BN2.prototype.add = function add(num3) {
         var res;
-        if (num.negative !== 0 && this.negative === 0) {
-          num.negative = 0;
-          res = this.sub(num);
-          num.negative ^= 1;
+        if (num3.negative !== 0 && this.negative === 0) {
+          num3.negative = 0;
+          res = this.sub(num3);
+          num3.negative ^= 1;
           return res;
-        } else if (num.negative === 0 && this.negative !== 0) {
+        } else if (num3.negative === 0 && this.negative !== 0) {
           this.negative = 0;
-          res = num.sub(this);
+          res = num3.sub(this);
           this.negative = 1;
           return res;
         }
-        if (this.length > num.length) return this.clone().iadd(num);
-        return num.clone().iadd(this);
+        if (this.length > num3.length) return this.clone().iadd(num3);
+        return num3.clone().iadd(this);
       };
-      BN2.prototype.isub = function isub(num) {
-        if (num.negative !== 0) {
-          num.negative = 0;
-          var r = this.iadd(num);
-          num.negative = 1;
+      BN2.prototype.isub = function isub(num3) {
+        if (num3.negative !== 0) {
+          num3.negative = 0;
+          var r = this.iadd(num3);
+          num3.negative = 1;
           return r._normSign();
         } else if (this.negative !== 0) {
           this.negative = 0;
-          this.iadd(num);
+          this.iadd(num3);
           this.negative = 1;
           return this._normSign();
         }
-        var cmp = this.cmp(num);
+        var cmp = this.cmp(num3);
         if (cmp === 0) {
           this.negative = 0;
           this.length = 1;
@@ -2586,9 +2586,9 @@ var require_bn = __commonJS({
         var a, b;
         if (cmp > 0) {
           a = this;
-          b = num;
+          b = num3;
         } else {
-          a = num;
+          a = num3;
           b = this;
         }
         var carry = 0;
@@ -2613,16 +2613,16 @@ var require_bn = __commonJS({
         }
         return this.strip();
       };
-      BN2.prototype.sub = function sub(num) {
-        return this.clone().isub(num);
+      BN2.prototype.sub = function sub(num3) {
+        return this.clone().isub(num3);
       };
-      function smallMulTo(self2, num, out) {
-        out.negative = num.negative ^ self2.negative;
-        var len = self2.length + num.length | 0;
+      function smallMulTo(self2, num3, out) {
+        out.negative = num3.negative ^ self2.negative;
+        var len = self2.length + num3.length | 0;
         out.length = len;
         len = len - 1 | 0;
         var a = self2.words[0] | 0;
-        var b = num.words[0] | 0;
+        var b = num3.words[0] | 0;
         var r = a * b;
         var lo = r & 67108863;
         var carry = r / 67108864 | 0;
@@ -2630,11 +2630,11 @@ var require_bn = __commonJS({
         for (var k = 1; k < len; k++) {
           var ncarry = carry >>> 26;
           var rword = carry & 67108863;
-          var maxJ = Math.min(k, num.length - 1);
+          var maxJ = Math.min(k, num3.length - 1);
           for (var j = Math.max(0, k - self2.length + 1); j <= maxJ; j++) {
             var i = k - j | 0;
             a = self2.words[i] | 0;
-            b = num.words[j] | 0;
+            b = num3.words[j] | 0;
             r = a * b + rword;
             ncarry += r / 67108864 | 0;
             rword = r & 67108863;
@@ -2649,9 +2649,9 @@ var require_bn = __commonJS({
         }
         return out.strip();
       }
-      var comb10MulTo = function comb10MulTo2(self2, num, out) {
+      var comb10MulTo = function comb10MulTo2(self2, num3, out) {
         var a = self2.words;
-        var b = num.words;
+        var b = num3.words;
         var o = out.words;
         var c = 0;
         var lo;
@@ -2717,7 +2717,7 @@ var require_bn = __commonJS({
         var b9 = b[9] | 0;
         var bl9 = b9 & 8191;
         var bh9 = b9 >>> 13;
-        out.negative = self2.negative ^ num.negative;
+        out.negative = self2.negative ^ num3.negative;
         out.length = 19;
         lo = Math.imul(al0, bl0);
         mid = Math.imul(al0, bh0);
@@ -3204,20 +3204,20 @@ var require_bn = __commonJS({
       if (!Math.imul) {
         comb10MulTo = smallMulTo;
       }
-      function bigMulTo(self2, num, out) {
-        out.negative = num.negative ^ self2.negative;
-        out.length = self2.length + num.length;
+      function bigMulTo(self2, num3, out) {
+        out.negative = num3.negative ^ self2.negative;
+        out.length = self2.length + num3.length;
         var carry = 0;
         var hncarry = 0;
         for (var k = 0; k < out.length - 1; k++) {
           var ncarry = hncarry;
           hncarry = 0;
           var rword = carry & 67108863;
-          var maxJ = Math.min(k, num.length - 1);
+          var maxJ = Math.min(k, num3.length - 1);
           for (var j = Math.max(0, k - self2.length + 1); j <= maxJ; j++) {
             var i = k - j;
             var a = self2.words[i] | 0;
-            var b = num.words[j] | 0;
+            var b = num3.words[j] | 0;
             var r = a * b;
             var lo = r & 67108863;
             ncarry = ncarry + (r / 67108864 | 0) | 0;
@@ -3238,21 +3238,21 @@ var require_bn = __commonJS({
         }
         return out.strip();
       }
-      function jumboMulTo(self2, num, out) {
+      function jumboMulTo(self2, num3, out) {
         var fftm = new FFTM();
-        return fftm.mulp(self2, num, out);
+        return fftm.mulp(self2, num3, out);
       }
-      BN2.prototype.mulTo = function mulTo(num, out) {
+      BN2.prototype.mulTo = function mulTo(num3, out) {
         var res;
-        var len = this.length + num.length;
-        if (this.length === 10 && num.length === 10) {
-          res = comb10MulTo(this, num, out);
+        var len = this.length + num3.length;
+        if (this.length === 10 && num3.length === 10) {
+          res = comb10MulTo(this, num3, out);
         } else if (len < 63) {
-          res = smallMulTo(this, num, out);
+          res = smallMulTo(this, num3, out);
         } else if (len < 1024) {
-          res = bigMulTo(this, num, out);
+          res = bigMulTo(this, num3, out);
         } else {
-          res = jumboMulTo(this, num, out);
+          res = jumboMulTo(this, num3, out);
         }
         return res;
       };
@@ -3397,25 +3397,25 @@ var require_bn = __commonJS({
         out.length = x.length + y.length;
         return out.strip();
       };
-      BN2.prototype.mul = function mul(num) {
+      BN2.prototype.mul = function mul(num3) {
         var out = new BN2(null);
-        out.words = new Array(this.length + num.length);
-        return this.mulTo(num, out);
+        out.words = new Array(this.length + num3.length);
+        return this.mulTo(num3, out);
       };
-      BN2.prototype.mulf = function mulf(num) {
+      BN2.prototype.mulf = function mulf(num3) {
         var out = new BN2(null);
-        out.words = new Array(this.length + num.length);
-        return jumboMulTo(this, num, out);
+        out.words = new Array(this.length + num3.length);
+        return jumboMulTo(this, num3, out);
       };
-      BN2.prototype.imul = function imul(num) {
-        return this.clone().mulTo(num, this);
+      BN2.prototype.imul = function imul(num3) {
+        return this.clone().mulTo(num3, this);
       };
-      BN2.prototype.imuln = function imuln(num) {
-        assert(typeof num === "number");
-        assert(num < 67108864);
+      BN2.prototype.imuln = function imuln(num3) {
+        assert(typeof num3 === "number");
+        assert(num3 < 67108864);
         var carry = 0;
         for (var i = 0; i < this.length; i++) {
-          var w = (this.words[i] | 0) * num;
+          var w = (this.words[i] | 0) * num3;
           var lo = (w & 67108863) + (carry & 67108863);
           carry >>= 26;
           carry += w / 67108864 | 0;
@@ -3426,14 +3426,14 @@ var require_bn = __commonJS({
           this.words[i] = carry;
           this.length++;
         }
-        if (num === 0) {
+        if (num3 === 0) {
           this.length = 1;
           this._normSign();
         }
         return this;
       };
-      BN2.prototype.muln = function muln(num) {
-        return this.clone().imuln(num);
+      BN2.prototype.muln = function muln(num3) {
+        return this.clone().imuln(num3);
       };
       BN2.prototype.sqr = function sqr() {
         return this.mul(this);
@@ -3441,8 +3441,8 @@ var require_bn = __commonJS({
       BN2.prototype.isqr = function isqr() {
         return this.imul(this.clone());
       };
-      BN2.prototype.pow = function pow(num) {
-        var w = toBitArray(num);
+      BN2.prototype.pow = function pow(num3) {
+        var w = toBitArray(num3);
         if (w.length === 0) return new BN2(1);
         var res = this;
         for (var i = 0; i < w.length; i++, res = res.sqr()) {
@@ -3585,25 +3585,25 @@ var require_bn = __commonJS({
       BN2.prototype.maskn = function maskn(bits) {
         return this.clone().imaskn(bits);
       };
-      BN2.prototype.iaddn = function iaddn(num) {
-        assert(typeof num === "number");
-        assert(num < 67108864);
-        if (num < 0) return this.isubn(-num);
+      BN2.prototype.iaddn = function iaddn(num3) {
+        assert(typeof num3 === "number");
+        assert(num3 < 67108864);
+        if (num3 < 0) return this.isubn(-num3);
         if (this.negative !== 0) {
-          if (this.length === 1 && (this.words[0] | 0) < num) {
-            this.words[0] = num - (this.words[0] | 0);
+          if (this.length === 1 && (this.words[0] | 0) < num3) {
+            this.words[0] = num3 - (this.words[0] | 0);
             this.negative = 0;
             return this;
           }
           this.negative = 0;
-          this.isubn(num);
+          this.isubn(num3);
           this.negative = 1;
           return this;
         }
-        return this._iaddn(num);
+        return this._iaddn(num3);
       };
-      BN2.prototype._iaddn = function _iaddn(num) {
-        this.words[0] += num;
+      BN2.prototype._iaddn = function _iaddn(num3) {
+        this.words[0] += num3;
         for (var i = 0; i < this.length && this.words[i] >= 67108864; i++) {
           this.words[i] -= 67108864;
           if (i === this.length - 1) {
@@ -3615,17 +3615,17 @@ var require_bn = __commonJS({
         this.length = Math.max(this.length, i + 1);
         return this;
       };
-      BN2.prototype.isubn = function isubn(num) {
-        assert(typeof num === "number");
-        assert(num < 67108864);
-        if (num < 0) return this.iaddn(-num);
+      BN2.prototype.isubn = function isubn(num3) {
+        assert(typeof num3 === "number");
+        assert(num3 < 67108864);
+        if (num3 < 0) return this.iaddn(-num3);
         if (this.negative !== 0) {
           this.negative = 0;
-          this.iaddn(num);
+          this.iaddn(num3);
           this.negative = 1;
           return this;
         }
-        this.words[0] -= num;
+        this.words[0] -= num3;
         if (this.length === 1 && this.words[0] < 0) {
           this.words[0] = -this.words[0];
           this.negative = 1;
@@ -3637,11 +3637,11 @@ var require_bn = __commonJS({
         }
         return this.strip();
       };
-      BN2.prototype.addn = function addn(num) {
-        return this.clone().iaddn(num);
+      BN2.prototype.addn = function addn(num3) {
+        return this.clone().iaddn(num3);
       };
-      BN2.prototype.subn = function subn(num) {
-        return this.clone().isubn(num);
+      BN2.prototype.subn = function subn(num3) {
+        return this.clone().isubn(num3);
       };
       BN2.prototype.iabs = function iabs() {
         this.negative = 0;
@@ -3650,15 +3650,15 @@ var require_bn = __commonJS({
       BN2.prototype.abs = function abs() {
         return this.clone().iabs();
       };
-      BN2.prototype._ishlnsubmul = function _ishlnsubmul(num, mul, shift) {
-        var len = num.length + shift;
+      BN2.prototype._ishlnsubmul = function _ishlnsubmul(num3, mul, shift) {
+        var len = num3.length + shift;
         var i;
         this._expand(len);
         var w;
         var carry = 0;
-        for (i = 0; i < num.length; i++) {
+        for (i = 0; i < num3.length; i++) {
           w = (this.words[i + shift] | 0) + carry;
-          var right = (num.words[i] | 0) * mul;
+          var right = (num3.words[i] | 0) * mul;
           w -= right & 67108863;
           carry = (w >> 26) - (right / 67108864 | 0);
           this.words[i + shift] = w & 67108863;
@@ -3679,10 +3679,10 @@ var require_bn = __commonJS({
         this.negative = 1;
         return this.strip();
       };
-      BN2.prototype._wordDiv = function _wordDiv(num, mode) {
-        var shift = this.length - num.length;
+      BN2.prototype._wordDiv = function _wordDiv(num3, mode) {
+        var shift = this.length - num3.length;
         var a = this.clone();
-        var b = num;
+        var b = num3;
         var bhi = b.words[b.length - 1] | 0;
         var bhiBits = this._countBits(bhi);
         shift = 26 - bhiBits;
@@ -3736,8 +3736,8 @@ var require_bn = __commonJS({
           mod: a
         };
       };
-      BN2.prototype.divmod = function divmod(num, mode, positive) {
-        assert(!num.isZero());
+      BN2.prototype.divmod = function divmod(num3, mode, positive) {
+        assert(!num3.isZero());
         if (this.isZero()) {
           return {
             div: new BN2(0),
@@ -3745,15 +3745,15 @@ var require_bn = __commonJS({
           };
         }
         var div, mod, res;
-        if (this.negative !== 0 && num.negative === 0) {
-          res = this.neg().divmod(num, mode);
+        if (this.negative !== 0 && num3.negative === 0) {
+          res = this.neg().divmod(num3, mode);
           if (mode !== "mod") {
             div = res.div.neg();
           }
           if (mode !== "div") {
             mod = res.mod.neg();
             if (positive && mod.negative !== 0) {
-              mod.iadd(num);
+              mod.iadd(num3);
             }
           }
           return {
@@ -3761,8 +3761,8 @@ var require_bn = __commonJS({
             mod
           };
         }
-        if (this.negative === 0 && num.negative !== 0) {
-          res = this.divmod(num.neg(), mode);
+        if (this.negative === 0 && num3.negative !== 0) {
+          res = this.divmod(num3.neg(), mode);
           if (mode !== "mod") {
             div = res.div.neg();
           }
@@ -3771,12 +3771,12 @@ var require_bn = __commonJS({
             mod: res.mod
           };
         }
-        if ((this.negative & num.negative) !== 0) {
-          res = this.neg().divmod(num.neg(), mode);
+        if ((this.negative & num3.negative) !== 0) {
+          res = this.neg().divmod(num3.neg(), mode);
           if (mode !== "div") {
             mod = res.mod.neg();
             if (positive && mod.negative !== 0) {
-              mod.isub(num);
+              mod.isub(num3);
             }
           }
           return {
@@ -3784,74 +3784,74 @@ var require_bn = __commonJS({
             mod
           };
         }
-        if (num.length > this.length || this.cmp(num) < 0) {
+        if (num3.length > this.length || this.cmp(num3) < 0) {
           return {
             div: new BN2(0),
             mod: this
           };
         }
-        if (num.length === 1) {
+        if (num3.length === 1) {
           if (mode === "div") {
             return {
-              div: this.divn(num.words[0]),
+              div: this.divn(num3.words[0]),
               mod: null
             };
           }
           if (mode === "mod") {
             return {
               div: null,
-              mod: new BN2(this.modn(num.words[0]))
+              mod: new BN2(this.modn(num3.words[0]))
             };
           }
           return {
-            div: this.divn(num.words[0]),
-            mod: new BN2(this.modn(num.words[0]))
+            div: this.divn(num3.words[0]),
+            mod: new BN2(this.modn(num3.words[0]))
           };
         }
-        return this._wordDiv(num, mode);
+        return this._wordDiv(num3, mode);
       };
-      BN2.prototype.div = function div(num) {
-        return this.divmod(num, "div", false).div;
+      BN2.prototype.div = function div(num3) {
+        return this.divmod(num3, "div", false).div;
       };
-      BN2.prototype.mod = function mod(num) {
-        return this.divmod(num, "mod", false).mod;
+      BN2.prototype.mod = function mod(num3) {
+        return this.divmod(num3, "mod", false).mod;
       };
-      BN2.prototype.umod = function umod(num) {
-        return this.divmod(num, "mod", true).mod;
+      BN2.prototype.umod = function umod(num3) {
+        return this.divmod(num3, "mod", true).mod;
       };
-      BN2.prototype.divRound = function divRound(num) {
-        var dm = this.divmod(num);
+      BN2.prototype.divRound = function divRound(num3) {
+        var dm = this.divmod(num3);
         if (dm.mod.isZero()) return dm.div;
         var mod = dm.mod.abs();
-        var half = num.abs().iushrn(1);
-        var r2 = num.words[0] & 1;
+        var half = num3.abs().iushrn(1);
+        var r2 = num3.words[0] & 1;
         var cmp = mod.cmp(half);
         if (cmp < 0 || r2 === 1 && cmp === 0) return dm.div;
         var up = new BN2(1);
-        up.negative = this.negative ^ num.negative;
+        up.negative = this.negative ^ num3.negative;
         return dm.div.iadd(up);
       };
-      BN2.prototype.modn = function modn(num) {
-        assert(num <= 67108863);
-        var p = (1 << 26) % num;
+      BN2.prototype.modn = function modn(num3) {
+        assert(num3 <= 67108863);
+        var p = (1 << 26) % num3;
         var acc = 0;
         for (var i = this.length - 1; i >= 0; i--) {
-          acc = (p * acc + (this.words[i] | 0)) % num;
+          acc = (p * acc + (this.words[i] | 0)) % num3;
         }
         return acc;
       };
-      BN2.prototype.idivn = function idivn(num) {
-        assert(num <= 67108863);
+      BN2.prototype.idivn = function idivn(num3) {
+        assert(num3 <= 67108863);
         var carry = 0;
         for (var i = this.length - 1; i >= 0; i--) {
           var w = (this.words[i] | 0) + carry * 67108864;
-          this.words[i] = w / num | 0;
-          carry = w % num;
+          this.words[i] = w / num3 | 0;
+          carry = w % num3;
         }
         return this.strip();
       };
-      BN2.prototype.divn = function divn(num) {
-        return this.clone().idivn(num);
+      BN2.prototype.divn = function divn(num3) {
+        return this.clone().idivn(num3);
       };
       BN2.prototype.egcd = function egcd(p) {
         assert(p.negative === 0);
@@ -3969,11 +3969,11 @@ var require_bn = __commonJS({
         }
         return res;
       };
-      BN2.prototype.gcd = function gcd(num) {
-        if (this.isZero()) return num.abs();
-        if (num.isZero()) return this.abs();
+      BN2.prototype.gcd = function gcd(num3) {
+        if (this.isZero()) return num3.abs();
+        if (num3.isZero()) return this.abs();
         var a = this.clone();
-        var b = num.clone();
+        var b = num3.clone();
         a.negative = 0;
         b.negative = 0;
         for (var shift = 0; a.isEven() && b.isEven(); shift++) {
@@ -3999,8 +3999,8 @@ var require_bn = __commonJS({
         } while (true);
         return b.iushln(shift);
       };
-      BN2.prototype.invm = function invm(num) {
-        return this.egcd(num).a.umod(num);
+      BN2.prototype.invm = function invm(num3) {
+        return this.egcd(num3).a.umod(num3);
       };
       BN2.prototype.isEven = function isEven() {
         return (this.words[0] & 1) === 0;
@@ -4008,8 +4008,8 @@ var require_bn = __commonJS({
       BN2.prototype.isOdd = function isOdd() {
         return (this.words[0] & 1) === 1;
       };
-      BN2.prototype.andln = function andln(num) {
-        return this.words[0] & num;
+      BN2.prototype.andln = function andln(num3) {
+        return this.words[0] & num3;
       };
       BN2.prototype.bincn = function bincn(bit) {
         assert(typeof bit === "number");
@@ -4038,8 +4038,8 @@ var require_bn = __commonJS({
       BN2.prototype.isZero = function isZero() {
         return this.length === 1 && this.words[0] === 0;
       };
-      BN2.prototype.cmpn = function cmpn(num) {
-        var negative = num < 0;
+      BN2.prototype.cmpn = function cmpn(num3) {
+        var negative = num3 < 0;
         if (this.negative !== 0 && !negative) return -1;
         if (this.negative === 0 && negative) return 1;
         this.strip();
@@ -4048,29 +4048,29 @@ var require_bn = __commonJS({
           res = 1;
         } else {
           if (negative) {
-            num = -num;
+            num3 = -num3;
           }
-          assert(num <= 67108863, "Number is too big");
+          assert(num3 <= 67108863, "Number is too big");
           var w = this.words[0] | 0;
-          res = w === num ? 0 : w < num ? -1 : 1;
+          res = w === num3 ? 0 : w < num3 ? -1 : 1;
         }
         if (this.negative !== 0) return -res | 0;
         return res;
       };
-      BN2.prototype.cmp = function cmp(num) {
-        if (this.negative !== 0 && num.negative === 0) return -1;
-        if (this.negative === 0 && num.negative !== 0) return 1;
-        var res = this.ucmp(num);
+      BN2.prototype.cmp = function cmp(num3) {
+        if (this.negative !== 0 && num3.negative === 0) return -1;
+        if (this.negative === 0 && num3.negative !== 0) return 1;
+        var res = this.ucmp(num3);
         if (this.negative !== 0) return -res | 0;
         return res;
       };
-      BN2.prototype.ucmp = function ucmp(num) {
-        if (this.length > num.length) return 1;
-        if (this.length < num.length) return -1;
+      BN2.prototype.ucmp = function ucmp(num3) {
+        if (this.length > num3.length) return 1;
+        if (this.length < num3.length) return -1;
         var res = 0;
         for (var i = this.length - 1; i >= 0; i--) {
           var a = this.words[i] | 0;
-          var b = num.words[i] | 0;
+          var b = num3.words[i] | 0;
           if (a === b) continue;
           if (a < b) {
             res = -1;
@@ -4081,38 +4081,38 @@ var require_bn = __commonJS({
         }
         return res;
       };
-      BN2.prototype.gtn = function gtn(num) {
-        return this.cmpn(num) === 1;
+      BN2.prototype.gtn = function gtn(num3) {
+        return this.cmpn(num3) === 1;
       };
-      BN2.prototype.gt = function gt(num) {
-        return this.cmp(num) === 1;
+      BN2.prototype.gt = function gt(num3) {
+        return this.cmp(num3) === 1;
       };
-      BN2.prototype.gten = function gten(num) {
-        return this.cmpn(num) >= 0;
+      BN2.prototype.gten = function gten(num3) {
+        return this.cmpn(num3) >= 0;
       };
-      BN2.prototype.gte = function gte(num) {
-        return this.cmp(num) >= 0;
+      BN2.prototype.gte = function gte(num3) {
+        return this.cmp(num3) >= 0;
       };
-      BN2.prototype.ltn = function ltn(num) {
-        return this.cmpn(num) === -1;
+      BN2.prototype.ltn = function ltn(num3) {
+        return this.cmpn(num3) === -1;
       };
-      BN2.prototype.lt = function lt(num) {
-        return this.cmp(num) === -1;
+      BN2.prototype.lt = function lt(num3) {
+        return this.cmp(num3) === -1;
       };
-      BN2.prototype.lten = function lten(num) {
-        return this.cmpn(num) <= 0;
+      BN2.prototype.lten = function lten(num3) {
+        return this.cmpn(num3) <= 0;
       };
-      BN2.prototype.lte = function lte(num) {
-        return this.cmp(num) <= 0;
+      BN2.prototype.lte = function lte(num3) {
+        return this.cmp(num3) <= 0;
       };
-      BN2.prototype.eqn = function eqn(num) {
-        return this.cmpn(num) === 0;
+      BN2.prototype.eqn = function eqn(num3) {
+        return this.cmpn(num3) === 0;
       };
-      BN2.prototype.eq = function eq(num) {
-        return this.cmp(num) === 0;
+      BN2.prototype.eq = function eq(num3) {
+        return this.cmp(num3) === 0;
       };
-      BN2.red = function red(num) {
-        return new Red(num);
+      BN2.red = function red(num3) {
+        return new Red(num3);
       };
       BN2.prototype.toRed = function toRed(ctx) {
         assert(!this.red, "Already a number in reduction context");
@@ -4131,35 +4131,35 @@ var require_bn = __commonJS({
         assert(!this.red, "Already a number in reduction context");
         return this._forceRed(ctx);
       };
-      BN2.prototype.redAdd = function redAdd(num) {
+      BN2.prototype.redAdd = function redAdd(num3) {
         assert(this.red, "redAdd works only with red numbers");
-        return this.red.add(this, num);
+        return this.red.add(this, num3);
       };
-      BN2.prototype.redIAdd = function redIAdd(num) {
+      BN2.prototype.redIAdd = function redIAdd(num3) {
         assert(this.red, "redIAdd works only with red numbers");
-        return this.red.iadd(this, num);
+        return this.red.iadd(this, num3);
       };
-      BN2.prototype.redSub = function redSub(num) {
+      BN2.prototype.redSub = function redSub(num3) {
         assert(this.red, "redSub works only with red numbers");
-        return this.red.sub(this, num);
+        return this.red.sub(this, num3);
       };
-      BN2.prototype.redISub = function redISub(num) {
+      BN2.prototype.redISub = function redISub(num3) {
         assert(this.red, "redISub works only with red numbers");
-        return this.red.isub(this, num);
+        return this.red.isub(this, num3);
       };
-      BN2.prototype.redShl = function redShl(num) {
+      BN2.prototype.redShl = function redShl(num3) {
         assert(this.red, "redShl works only with red numbers");
-        return this.red.shl(this, num);
+        return this.red.shl(this, num3);
       };
-      BN2.prototype.redMul = function redMul(num) {
+      BN2.prototype.redMul = function redMul(num3) {
         assert(this.red, "redMul works only with red numbers");
-        this.red._verify2(this, num);
-        return this.red.mul(this, num);
+        this.red._verify2(this, num3);
+        return this.red.mul(this, num3);
       };
-      BN2.prototype.redIMul = function redIMul(num) {
+      BN2.prototype.redIMul = function redIMul(num3) {
         assert(this.red, "redMul works only with red numbers");
-        this.red._verify2(this, num);
-        return this.red.imul(this, num);
+        this.red._verify2(this, num3);
+        return this.red.imul(this, num3);
       };
       BN2.prototype.redSqr = function redSqr() {
         assert(this.red, "redSqr works only with red numbers");
@@ -4186,10 +4186,10 @@ var require_bn = __commonJS({
         this.red._verify1(this);
         return this.red.neg(this);
       };
-      BN2.prototype.redPow = function redPow(num) {
-        assert(this.red && !num.red, "redPow(normalNum)");
+      BN2.prototype.redPow = function redPow(num3) {
+        assert(this.red && !num3.red, "redPow(normalNum)");
         this.red._verify1(this);
-        return this.red.pow(this, num);
+        return this.red.pow(this, num3);
       };
       var primes = {
         k256: null,
@@ -4209,8 +4209,8 @@ var require_bn = __commonJS({
         tmp.words = new Array(Math.ceil(this.n / 13));
         return tmp;
       };
-      MPrime.prototype.ireduce = function ireduce(num) {
-        var r = num;
+      MPrime.prototype.ireduce = function ireduce(num3) {
+        var r = num3;
         var rlen;
         do {
           this.split(r, this.tmp);
@@ -4236,8 +4236,8 @@ var require_bn = __commonJS({
       MPrime.prototype.split = function split(input, out) {
         input.iushrn(this.n, 0, out);
       };
-      MPrime.prototype.imulK = function imulK(num) {
-        return num.imul(this.k);
+      MPrime.prototype.imulK = function imulK(num3) {
+        return num3.imul(this.k);
       };
       function K256() {
         MPrime.call(
@@ -4274,24 +4274,24 @@ var require_bn = __commonJS({
           input.length -= 9;
         }
       };
-      K256.prototype.imulK = function imulK(num) {
-        num.words[num.length] = 0;
-        num.words[num.length + 1] = 0;
-        num.length += 2;
+      K256.prototype.imulK = function imulK(num3) {
+        num3.words[num3.length] = 0;
+        num3.words[num3.length + 1] = 0;
+        num3.length += 2;
         var lo = 0;
-        for (var i = 0; i < num.length; i++) {
-          var w = num.words[i] | 0;
+        for (var i = 0; i < num3.length; i++) {
+          var w = num3.words[i] | 0;
           lo += w * 977;
-          num.words[i] = lo & 67108863;
+          num3.words[i] = lo & 67108863;
           lo = w * 64 + (lo / 67108864 | 0);
         }
-        if (num.words[num.length - 1] === 0) {
-          num.length--;
-          if (num.words[num.length - 1] === 0) {
-            num.length--;
+        if (num3.words[num3.length - 1] === 0) {
+          num3.length--;
+          if (num3.words[num3.length - 1] === 0) {
+            num3.length--;
           }
         }
-        return num;
+        return num3;
       };
       function P224() {
         MPrime.call(
@@ -4317,19 +4317,19 @@ var require_bn = __commonJS({
         );
       }
       inherits(P25519, MPrime);
-      P25519.prototype.imulK = function imulK(num) {
+      P25519.prototype.imulK = function imulK(num3) {
         var carry = 0;
-        for (var i = 0; i < num.length; i++) {
-          var hi = (num.words[i] | 0) * 19 + carry;
+        for (var i = 0; i < num3.length; i++) {
+          var hi = (num3.words[i] | 0) * 19 + carry;
           var lo = hi & 67108863;
           hi >>>= 26;
-          num.words[i] = lo;
+          num3.words[i] = lo;
           carry = hi;
         }
         if (carry !== 0) {
-          num.words[num.length++] = carry;
+          num3.words[num3.length++] = carry;
         }
-        return num;
+        return num3;
       };
       BN2._prime = function prime(name) {
         if (primes[name]) return primes[name];
@@ -4412,9 +4412,9 @@ var require_bn = __commonJS({
         }
         return res;
       };
-      Red.prototype.shl = function shl(a, num) {
+      Red.prototype.shl = function shl(a, num3) {
         this._verify1(a);
-        return this.imod(a.ushln(num));
+        return this.imod(a.ushln(num3));
       };
       Red.prototype.imul = function imul(a, b) {
         this._verify2(a, b);
@@ -4480,9 +4480,9 @@ var require_bn = __commonJS({
           return this.imod(inv);
         }
       };
-      Red.prototype.pow = function pow(a, num) {
-        if (num.isZero()) return new BN2(1).toRed(this);
-        if (num.cmpn(1) === 0) return a.clone();
+      Red.prototype.pow = function pow(a, num3) {
+        if (num3.isZero()) return new BN2(1).toRed(this);
+        if (num3.cmpn(1) === 0) return a.clone();
         var windowSize = 4;
         var wnd = new Array(1 << windowSize);
         wnd[0] = new BN2(1).toRed(this);
@@ -4493,12 +4493,12 @@ var require_bn = __commonJS({
         var res = wnd[0];
         var current = 0;
         var currentLen = 0;
-        var start = num.bitLength() % 26;
+        var start = num3.bitLength() % 26;
         if (start === 0) {
           start = 26;
         }
-        for (i = num.length - 1; i >= 0; i--) {
-          var word = num.words[i];
+        for (i = num3.length - 1; i >= 0; i--) {
+          var word = num3.words[i];
           for (var j = start - 1; j >= 0; j--) {
             var bit = word >> j & 1;
             if (res !== wnd[0]) {
@@ -4520,17 +4520,17 @@ var require_bn = __commonJS({
         }
         return res;
       };
-      Red.prototype.convertTo = function convertTo(num) {
-        var r = num.umod(this.m);
-        return r === num ? r.clone() : r;
+      Red.prototype.convertTo = function convertTo(num3) {
+        var r = num3.umod(this.m);
+        return r === num3 ? r.clone() : r;
       };
-      Red.prototype.convertFrom = function convertFrom(num) {
-        var res = num.clone();
+      Red.prototype.convertFrom = function convertFrom(num3) {
+        var res = num3.clone();
         res.red = null;
         return res;
       };
-      BN2.mont = function mont(num) {
-        return new Mont(num);
+      BN2.mont = function mont(num3) {
+        return new Mont(num3);
       };
       function Mont(m) {
         Red.call(this, m);
@@ -4546,11 +4546,11 @@ var require_bn = __commonJS({
         this.minv = this.r.sub(this.minv);
       }
       inherits(Mont, Red);
-      Mont.prototype.convertTo = function convertTo(num) {
-        return this.imod(num.ushln(this.shift));
+      Mont.prototype.convertTo = function convertTo(num3) {
+        return this.imod(num3.ushln(this.shift));
       };
-      Mont.prototype.convertFrom = function convertFrom(num) {
-        var r = this.imod(num.mul(this.rinv));
+      Mont.prototype.convertFrom = function convertFrom(num3) {
+        var r = this.imod(num3.mul(this.rinv));
         r.red = null;
         return r;
       };
@@ -4726,14 +4726,14 @@ var require_utils3 = __commonJS({
     utils.zero2 = minUtils.zero2;
     utils.toHex = minUtils.toHex;
     utils.encode = minUtils.encode;
-    function getNAF(num, w, bits) {
-      var naf = new Array(Math.max(num.bitLength(), bits) + 1);
+    function getNAF(num3, w, bits) {
+      var naf = new Array(Math.max(num3.bitLength(), bits) + 1);
       var i;
       for (i = 0; i < naf.length; i += 1) {
         naf[i] = 0;
       }
       var ws = 1 << w + 1;
-      var k = num.clone();
+      var k = num3.clone();
       for (i = 0; i < naf.length; i++) {
         var z;
         var mod = k.andln(ws - 1);
@@ -5203,8 +5203,8 @@ var require_short = __commonJS({
         basis
       };
     };
-    ShortCurve.prototype._getEndoRoots = function _getEndoRoots(num) {
-      var red = num === this.p ? this.red : BN2.mont(num);
+    ShortCurve.prototype._getEndoRoots = function _getEndoRoots(num3) {
+      var red = num3 === this.p ? this.red : BN2.mont(num3);
       var tinv = new BN2(2).toRed(red).redInvm();
       var ntinv = tinv.redNeg();
       var s = new BN2(3).toRed(red).redNeg().redSqrt().redMul(tinv);
@@ -5992,17 +5992,17 @@ var require_edwards = __commonJS({
     }
     inherits(EdwardsCurve, Base);
     module.exports = EdwardsCurve;
-    EdwardsCurve.prototype._mulA = function _mulA(num) {
+    EdwardsCurve.prototype._mulA = function _mulA(num3) {
       if (this.mOneA)
-        return num.redNeg();
+        return num3.redNeg();
       else
-        return this.a.redMul(num);
+        return this.a.redMul(num3);
     };
-    EdwardsCurve.prototype._mulC = function _mulC(num) {
+    EdwardsCurve.prototype._mulC = function _mulC(num3) {
       if (this.oneC)
-        return num;
+        return num3;
       else
-        return this.c.redMul(num);
+        return this.c.redMul(num3);
     };
     EdwardsCurve.prototype.jpoint = function jpoint(x, y, z, t) {
       return this.point(x, y, z, t);
@@ -7992,8 +7992,8 @@ var require_eddsa = __commonJS({
       var y = utils.intFromLE(normed);
       return this.curve.pointFromY(y, xIsOdd);
     };
-    EDDSA.prototype.encodeInt = function encodeInt(num) {
-      return num.toArray("le", this.encodingLength);
+    EDDSA.prototype.encodeInt = function encodeInt(num3) {
+      return num3.toArray("le", this.encodingLength);
     };
     EDDSA.prototype.decodeInt = function decodeInt(bytes) {
       return utils.intFromLE(bytes);
@@ -15758,20 +15758,20 @@ var Int = class _Int {
     }
   }
   /** Mutating add. */
-  add(num) {
-    this.value = this.operator(num, _Int.add).value;
+  add(num3) {
+    this.value = this.operator(num3, _Int.add).value;
   }
   /** Non-mutating add. */
-  adding(num) {
-    return this.operator(num, _Int.add);
+  adding(num3) {
+    return this.operator(num3, _Int.add);
   }
   /** Mutating subtract. */
-  subtract(num) {
-    this.value = this.operator(num, _Int.sub).value;
+  subtract(num3) {
+    this.value = this.operator(num3, _Int.sub).value;
   }
   /** Non-mutating subtract. */
-  subtracting(num) {
-    return this.operator(num, _Int.sub);
+  subtracting(num3) {
+    return this.operator(num3, _Int.sub);
   }
   /** Mutating multiply. */
   multiply(by) {
@@ -15936,8 +15936,8 @@ var VarUInt = class extends Int {
 VarUInt.abiName = "varuint32";
 VarUInt.byteWidth = 32;
 VarUInt.isSigned = false;
-function clamp(num, min, max) {
-  return import_bn.default.min(import_bn.default.max(num, min), max);
+function clamp(num3, min, max) {
+  return import_bn.default.min(import_bn.default.max(num3, min), max);
 }
 function truncate(value, from, to) {
   const fill = value.isNeg() ? 255 : 0;
@@ -18750,11 +18750,11 @@ var BlockId = class _BlockId {
   }
   get blockNum() {
     const bytes = this.array.slice(0, 4);
-    let num = 0;
+    let num3 = 0;
     for (let i = 0; i < 4; i++) {
-      num = (num << 8) + bytes[i];
+      num3 = (num3 << 8) + bytes[i];
     }
-    return UInt32.from(num);
+    return UInt32.from(num3);
   }
 };
 BlockId.abiName = "block_id_type";
@@ -21295,6 +21295,7 @@ function isFlexContractActor(actor2) {
 }
 var EOSIO_TOKEN = "eosio.token";
 var XTOKENS = "xtokens";
+var WRAP_ALCOR = "wrap.alcor";
 var XMD_TOKEN = "xmd.token";
 var LOAN_TOKEN = "loan.token";
 var XPR_SYMBOL = "XPR";
@@ -21303,11 +21304,67 @@ var XUSDC_SYMBOL = "XUSDC";
 var XMD_SYMBOL = "XMD";
 var LOAN_SYMBOL = "LOAN";
 var PROJECT_CORE_TOKENS = [
-  { symbol: "EASY", contract: MON3Y, rainAction: "distribute" },
-  { symbol: "WON", contract: "w3won", rainAction: "radiate" },
-  { symbol: "GRAMS", contract: "gold.mon3y", rainAction: "reflect" },
-  { symbol: "MEME", contract: "m3m3", rainAction: "distribute" }
+  { symbol: "EASY", contract: MON3Y, rainAction: "distribute", program: "easyflex" },
+  { symbol: "WON", contract: "w3won", rainAction: "radiate", program: "complexflex" },
+  { symbol: "GRAMS", contract: "gold.mon3y", rainAction: "reflect", program: "complexflex" },
+  { symbol: "MEME", contract: "m3m3", rainAction: "distribute", program: "easyflex" }
 ];
+function coreTokenOf(contract, symbol) {
+  const code = contract.trim().toLowerCase();
+  const sym = symbol?.trim().toUpperCase();
+  for (const t of PROJECT_CORE_TOKENS) {
+    if (t.contract !== code) continue;
+    if (sym && t.symbol !== sym) continue;
+    return t;
+  }
+  return null;
+}
+var CORE_LIQUID = [
+  {
+    symbol: "EASY",
+    contract: MON3Y,
+    owners: ["hands.mon3y"],
+    quotes: [
+      { symbol: "XUSDT", contract: XTOKENS },
+      { symbol: "XUSDC", contract: XTOKENS },
+      { symbol: "XMD", contract: XMD_TOKEN },
+      { symbol: "XPYUSD", contract: XTOKENS },
+      { symbol: "XPAX", contract: XTOKENS },
+      { symbol: "USDC", contract: WRAP_ALCOR },
+      { symbol: "USDT", contract: WRAP_ALCOR }
+    ],
+    bare: false
+  },
+  {
+    symbol: "WON",
+    contract: "w3won",
+    owners: ["w3won", "hands.money"],
+    quotes: [{ symbol: "EASY", contract: MON3Y }],
+    bare: false
+  },
+  {
+    symbol: "GRAMS",
+    contract: "gold.mon3y",
+    owners: ["hands.mon3y"],
+    quotes: [{ symbol: "XPAXG", contract: XTOKENS }],
+    bare: false
+  },
+  {
+    symbol: "MEME",
+    contract: "m3m3",
+    owners: [],
+    quotes: [],
+    bare: true
+  }
+];
+function coreLiquidOf(contract, symbol) {
+  const code = contract.trim().toLowerCase();
+  const sym = symbol.trim().toUpperCase();
+  for (const row of CORE_LIQUID) {
+    if (row.contract === code && row.symbol === sym) return row;
+  }
+  return null;
+}
 var QUOTE_PRESETS = [
   {
     id: "easy",
@@ -21390,6 +21447,16 @@ var QUOTE_PRESETS = [
     label: "LOAN"
   },
   {
+    id: "metal",
+    symbol: "METAL",
+    contract: XTOKENS,
+    precision: 8,
+    priceLower: "0.000001",
+    priceUpper: "100000",
+    flexQuote: false,
+    label: "METAL"
+  },
+  {
     id: "xtoken",
     symbol: XUSDC_SYMBOL,
     contract: XTOKENS,
@@ -21398,9 +21465,22 @@ var QUOTE_PRESETS = [
     priceUpper: "1000000",
     flexQuote: false,
     label: "xtoken"
+  },
+  {
+    id: "wrap",
+    symbol: "USDC",
+    contract: WRAP_ALCOR,
+    precision: 6,
+    priceLower: "0.000001",
+    priceUpper: "1000000",
+    flexQuote: false,
+    label: "Wrapped"
   }
 ];
 var RPC_ENDPOINTS = [...CHAIN_ENDPOINTS];
+function alcorTokenId(symbol, contract) {
+  return `${symbol.toLowerCase()}-${contract.toLowerCase()}`;
+}
 
 // src/services/alcorMarket.ts
 init_assets();
@@ -21427,10 +21507,16 @@ var SHARED_CACHE_KEYS = [
 function canonCacheKey(raw) {
   const key = raw.trim();
   if (SHARED_CACHE_KEYS.includes(key)) return key;
-  const market = /^market:([a-z1-5.]{1,12}):([A-Za-z]{1,7}):(\d{1,12})$/.exec(key);
+  const market = /^market:([a-z1-5.]{1,12}):([a-z]{1,7}):(\d{1,12})$/i.exec(key);
   if (market) return `market:${market[1].toLowerCase()}:${market[2].toUpperCase()}:${market[3]}`;
-  const token = /^token:([a-z1-5.]{1,12}):([A-Za-z]{1,7})$/.exec(key);
+  const token = /^token:([a-z1-5.]{1,12}):([a-z]{1,7})$/i.exec(key);
   if (token) return `token:${token[1].toLowerCase()}:${token[2].toUpperCase()}`;
+  const book = /^book:([a-z1-5.]{1,12}):([a-z]{1,7})$/i.exec(key);
+  if (book) return `book:${book[1].toLowerCase()}:${book[2].toUpperCase()}`;
+  const marks = /^marks:([a-z1-5.]{1,12}):([a-z]{1,7})$/i.exec(key);
+  if (marks) return `marks:${marks[1].toLowerCase()}:${marks[2].toUpperCase()}`;
+  const metrics = /^metrics:([a-z1-5.]{1,12}):([a-z]{1,7}):(\d{1,12})$/i.exec(key);
+  if (metrics) return `metrics:${metrics[1].toLowerCase()}:${metrics[2].toUpperCase()}:${metrics[3]}`;
   return null;
 }
 
@@ -21448,6 +21534,13 @@ function symbolCodeToU64(code) {
     value |= BigInt(s.charCodeAt(i)) << BigInt(8 * i);
   }
   return value;
+}
+
+// src/services/rainRaw.ts
+function rainRaw(v) {
+  const n = Math.floor(Number(v));
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Math.min(n, Number.MAX_SAFE_INTEGER);
 }
 
 // src/services/rpc.ts
@@ -21549,6 +21642,7 @@ function codeBound(symbol) {
   return symbol ? symbolCodeToU64(symbol).toString() : void 0;
 }
 async function readLaunch(code, symbol) {
+  if (coreTokenOf(code, symbol)) return null;
   const { rows } = await getTableRows({
     code,
     scope: code,
@@ -21561,16 +21655,34 @@ async function readLaunch(code, symbol) {
   return withSiteSandbox(rows[0] ?? null, (mod, live) => mod.mergeLaunch(code, symbol, live));
 }
 async function readSettings(code, symbol) {
+  const scope = coreTokenOf(code) ? code.trim().toLowerCase() : symbol;
+  const legacy = scope === code.trim().toLowerCase();
   const { rows } = await getTableRows({
     code,
-    scope: symbol,
+    scope,
     table: "settings",
-    lower_bound: codeBound(symbol),
-    upper_bound: codeBound(symbol),
-    key_type: "i64",
+    lower_bound: legacy ? void 0 : codeBound(symbol),
+    upper_bound: legacy ? void 0 : codeBound(symbol),
+    key_type: legacy ? void 0 : "i64",
     limit: 1
   });
   return withSiteSandbox(rows[0] ?? null, (mod, live) => mod.mergeSettings(code, symbol, live));
+}
+async function readDraw(code, symbol) {
+  if (code.trim().toLowerCase() !== FLEXFOREX_CONTRACT) return null;
+  const bound = codeBound(symbol);
+  const { rows } = await getTableRows({
+    code,
+    scope: code,
+    table: "drawjobs",
+    lower_bound: bound,
+    upper_bound: bound,
+    key_type: "i64",
+    limit: 1
+  });
+  const kind = Number(rows[0]?.kind ?? 0);
+  if (kind !== 1 && kind !== 2) return null;
+  return { kind, pot: rainRaw(rows[0]?.pot) };
 }
 async function readStat(code, symbol) {
   const { rows } = await getTableRows({
@@ -21590,7 +21702,7 @@ async function readLaunches(code, limit = 200) {
 }
 async function readFlexers(code, symbol, limit = 200) {
   const rows = await getAllTableRows(
-    { code, scope: symbol, table: "flexers", limit: 100 },
+    { code, scope: coreTokenOf(code) ? code.trim().toLowerCase() : symbol, table: "flexers", limit: 100 },
     limit
   );
   return withSiteSandbox(rows, (mod, live) => mod.mergeFlexers(code, symbol, live));
@@ -21607,12 +21719,100 @@ async function readPresale(code, symbol) {
     code,
     scope: symbol,
     table: "presales",
-    lower_bound: codeBound(symbol),
-    upper_bound: codeBound(symbol),
-    key_type: "i64",
     limit: 1
   });
   return withSiteSandbox(rows[0] ?? null, (mod, live) => mod.mergePresale(code, symbol, live));
+}
+async function readInsiders(code, symbol, limit = 500) {
+  const rows = await getAllTableRows(
+    { code, scope: symbol, table: "insiders", limit: 100 },
+    limit
+  );
+  return withSiteSandbox(rows, (mod, live) => mod.mergeInsiders(code, symbol, live));
+}
+async function readAccounts(code, owner, symbol) {
+  const live = await getTableRows({
+    code,
+    scope: owner,
+    table: "accounts",
+    limit: 50,
+    lower_bound: codeBound(symbol),
+    upper_bound: codeBound(symbol),
+    key_type: symbol ? "i64" : void 0
+  });
+  return withSiteSandbox(live, (mod, rows) => mod.mergeAccounts(code, owner, symbol, rows));
+}
+async function readPool(poolId) {
+  const { rows } = await getTableRows({
+    code: SWAP_ALCOR,
+    scope: SWAP_ALCOR,
+    table: "pools",
+    lower_bound: poolId,
+    upper_bound: poolId,
+    limit: 1
+  });
+  return rows[0] ?? null;
+}
+async function readPositions(poolId) {
+  const rows = await getAllTableRows(
+    { code: SWAP_ALCOR, scope: String(poolId), table: "positions", limit: 100 },
+    200
+  );
+  return withSiteSandbox(rows, (mod, live) => mod.mergePositions(poolId, live));
+}
+async function readPosition(poolId, positionId) {
+  const { rows } = await getTableRows({
+    code: SWAP_ALCOR,
+    scope: String(poolId),
+    table: "positions",
+    lower_bound: positionId,
+    upper_bound: positionId,
+    limit: 1
+  });
+  const live = rows[0] ?? null;
+  return withSiteSandbox(live, (mod, row) => {
+    if (row) return row;
+    return mod.mergePositions(poolId, []).find((p) => Number(p.id) === positionId) ?? null;
+  });
+}
+async function readLock(posId) {
+  const { rows } = await getTableRows({
+    code: SWAP_ALCOR,
+    scope: SWAP_ALCOR,
+    table: "locks",
+    lower_bound: posId,
+    upper_bound: posId,
+    limit: 1
+  });
+  return rows[0] ?? null;
+}
+
+// src/services/flexApi.ts
+function flexApiOrigin() {
+  return String(import.meta.env.VITE_FLEX_API_URL ?? "").trim().replace(/\/$/, "");
+}
+function pagesPhpPath(path) {
+  let p = path.startsWith("/") ? path : `/${path}`;
+  if (p === "/api" || p.startsWith("/api/")) p = `/php${p.slice(4) || "/site"}`;
+  return p;
+}
+function pathOnApiHost(origin, path) {
+  let p = path.startsWith("/") ? path : `/${path}`;
+  const host = origin.replace(/^https?:\/\//i, "").split("/")[0].toLowerCase();
+  if (host === "api.flex.forex" && (p === "/api" || p.startsWith("/api/"))) {
+    p = p.slice(4) || "/";
+  }
+  if (!origin && import.meta.env.PROD) p = pagesPhpPath(p);
+  return p;
+}
+function joinFlexApi(origin, path, query) {
+  const p = pathOnApiHost(origin, path);
+  const q = query ? p.includes("?") ? `&${query}` : `?${query}` : "";
+  const base = origin.replace(/\/$/, "");
+  return `${base}${p}${q}`;
+}
+function flexApi(path, query) {
+  return joinFlexApi(flexApiOrigin(), path, query);
 }
 
 // src/services/readThrough.ts
@@ -21623,7 +21823,7 @@ async function siteStatus(force = false) {
   const now = Date.now();
   if (!force && sitePromise && now - siteAt < 15e3) return sitePromise;
   siteAt = now;
-  sitePromise = fetch("/api/site").then(async (res) => {
+  sitePromise = fetch(flexApi("/api/site")).then(async (res) => {
     if (!res.ok) return { live: false, db: false };
     const body = await res.json();
     return { live: Boolean(body.live), db: Boolean(body.db), updatedAt: body.updatedAt, updatedBy: body.updatedBy };
@@ -21633,7 +21833,7 @@ async function siteStatus(force = false) {
 async function fetchCache(key, force) {
   const q = new URLSearchParams({ key });
   if (force) q.set("force", "1");
-  const res = await fetch(`/api/cache?${q}`);
+  const res = await fetch(flexApi("/api/cache", q.toString()));
   let body = {};
   try {
     body = await res.json();
@@ -21715,6 +21915,7 @@ async function fetchAlcorUsdPrice(contract, symbol) {
   const hit = rows.get(tokenUsdKey(contract, symbol));
   if (hit && hit > 0) return hit;
   if (symbol.toUpperCase() === "XUSDC" && contract === XTOKENS) return 1;
+  if ((symbol.toUpperCase() === "USDC" || symbol.toUpperCase() === "USDT") && contract === WRAP_ALCOR) return 1;
   if (!siteSandboxFlag()) return 0;
   const overlay = await loadSiteSandbox();
   return overlay?.mergeUsdPrice(contract, symbol, 0) ?? 0;
@@ -21728,6 +21929,15 @@ function sameToken(side, symbol, contract) {
 }
 function poolTokenIsA(pool, symbol, contract) {
   return sameToken(pool.tokenA, symbol, contract);
+}
+function tokenDayVolume(pools, symbol, contract, usd) {
+  if (!(usd > 0)) return pools.reduce((sum, row) => sum + (Number(row.volumeUSD24) || 0), 0);
+  let usdVol = 0;
+  for (const row of pools) {
+    const qty2 = sameToken(row.tokenA, symbol, contract) ? Number(row.volumeA24) || 0 : sameToken(row.tokenB, symbol, contract) ? Number(row.volumeB24) || 0 : 0;
+    usdVol += qty2 * usd;
+  }
+  return usdVol;
 }
 function quotePerToken(swap, tokenIsA) {
   const a = Math.abs(Number(swap.tokenA) || 0);
@@ -21794,6 +22004,121 @@ function buildTrades(swaps, tokenIsA, limit = 12) {
     if (out.length >= limit) break;
   }
   return out;
+}
+async function fetchAccountPositions(account) {
+  const name = account.trim().toLowerCase();
+  if (!name) return [];
+  try {
+    const res = await fetch(`https://proton.alcor.exchange/api/v2/account/${encodeURIComponent(name)}/positions`, {
+      signal: AbortSignal.timeout(12e3)
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+async function fetchSwapPool(poolId) {
+  if (!(poolId > 0)) return null;
+  const res = await fetch(`${ALCOR_POOL}/${poolId}`, { signal: AbortSignal.timeout(1e4) });
+  if (!res.ok) return null;
+  return await res.json();
+}
+async function fetchSwapPoolsForToken(symbol, contract) {
+  const id = alcorTokenId(symbol, contract);
+  const load = async (side) => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch(`${ALCOR_POOL}?${side}=${encodeURIComponent(id)}`, {
+          signal: AbortSignal.timeout(2e4)
+        });
+        if (res.status === 429 || res.status === 503) {
+          await new Promise((r) => setTimeout(r, 500));
+          continue;
+        }
+        if (!res.ok) return [];
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
+      } catch {
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 400));
+          continue;
+        }
+        return [];
+      }
+    }
+    return [];
+  };
+  const [asA, asB] = await Promise.all([load("tokenA"), load("tokenB")]);
+  const byId = /* @__PURE__ */ new Map();
+  for (const row of [...asA, ...asB]) {
+    const poolId = Number(row.id);
+    if (poolId > 0) byId.set(poolId, row);
+  }
+  return [...byId.values()];
+}
+var VOLUME_BOOK = "https://proton.alcor.exchange/api/v3/analytics/tokens";
+var VOLUME_TTL_MS = 3e4;
+var volumeBook = null;
+var volumeInflight = null;
+async function volumePage(page) {
+  let last = "volume";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const res = await fetch(`${VOLUME_BOOK}?window=24h&limit=500&page=${page}&sort=volume`, {
+      signal: AbortSignal.timeout(2e4)
+    });
+    if (res.status === 429 || res.status === 503) {
+      last = String(res.status);
+      await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+      continue;
+    }
+    if (!res.ok) throw new Error(String(res.status));
+    const data = await res.json();
+    if (!Array.isArray(data.items)) throw new Error("volume");
+    return { items: data.items, total: Number(data.total) || data.items.length };
+  }
+  throw new Error(last);
+}
+function storeVolume(items, into) {
+  for (const item of items) {
+    const id = String(item.id || "").toLowerCase();
+    if (!id) continue;
+    into.set(id, { swap: Number(item.volume?.swap) || 0, pools: Number(item.pairs?.pools) || 0 });
+  }
+}
+async function loadVolumeBook() {
+  if (volumeBook && Date.now() - volumeBook.at < VOLUME_TTL_MS) return volumeBook.rows;
+  if (volumeInflight) return volumeInflight;
+  volumeInflight = (async () => {
+    const first = await volumePage(1);
+    const rows = /* @__PURE__ */ new Map();
+    if (!(first.total > 0)) throw new Error("volume");
+    storeVolume(first.items, rows);
+    const pages = Math.ceil(first.total / 500);
+    if (pages > 1) {
+      const rest = await Promise.all(
+        Array.from({ length: pages - 1 }, (_, i) => volumePage(i + 2))
+      );
+      for (const page of rest) storeVolume(page.items, rows);
+    }
+    volumeBook = { at: Date.now(), rows };
+    return rows;
+  })().finally(() => {
+    volumeInflight = null;
+  });
+  return volumeInflight;
+}
+async function fetchTopSwapPool(symbol, contract) {
+  const rows = await fetchSwapPoolsForToken(symbol, contract).catch(() => []);
+  let best = null;
+  for (const row of rows) {
+    if (!best || Number(row.tvlUSD || 0) > Number(best.tvlUSD || 0)) best = row;
+  }
+  return best;
+}
+function poolCounterparty(pool, symbol, contract) {
+  return poolTokenIsA(pool, symbol, contract) ? pool.tokenB : pool.tokenA;
 }
 async function loadAlcorMarketFresh(args) {
   if (!(args.poolId > 0)) return null;
@@ -21873,15 +22198,577 @@ function symbolCodeOf(v) {
   return m ? m[0] : "";
 }
 
-// src/services/leaderboardStore.ts
-var ALCOR_POOL2 = "https://proton.alcor.exchange/api/v2/swap/pools";
+// src/services/poolSanity.ts
+init_assets();
+
+// src/services/launchMath.ts
+init_assets();
+
+// src/services/tickMath.ts
+var Q32 = 1n << 32n;
+var MAX_UINT256 = (1n << 256n) - 1n;
+function mulShift(val, mulBy) {
+  return val * mulBy >> 128n;
+}
+function getSqrtRatioX96AtTick(tick) {
+  const absTick = tick < 0 ? -tick : tick;
+  let ratio2 = (absTick & 1) !== 0 ? 0xfffcb933bd6fad37aa2d162d1a594001n : 0x100000000000000000000000000000000n;
+  if ((absTick & 2) !== 0) ratio2 = mulShift(ratio2, 0xfff97272373d413259a46990580e213an);
+  if ((absTick & 4) !== 0) ratio2 = mulShift(ratio2, 0xfff2e50f5f656932ef12357cf3c7fdccn);
+  if ((absTick & 8) !== 0) ratio2 = mulShift(ratio2, 0xffe5caca7e10e4e61c3624eaa0941cd0n);
+  if ((absTick & 16) !== 0) ratio2 = mulShift(ratio2, 0xffcb9843d60f6159c9db58835c926644n);
+  if ((absTick & 32) !== 0) ratio2 = mulShift(ratio2, 0xff973b41fa98c081472e6896dfb254c0n);
+  if ((absTick & 64) !== 0) ratio2 = mulShift(ratio2, 0xff2ea16466c96a3843ec78b326b52861n);
+  if ((absTick & 128) !== 0) ratio2 = mulShift(ratio2, 0xfe5dee046a99a2a811c461f1969c3053n);
+  if ((absTick & 256) !== 0) ratio2 = mulShift(ratio2, 0xfcbe86c7900a88aedcffc83b479aa3a4n);
+  if ((absTick & 512) !== 0) ratio2 = mulShift(ratio2, 0xf987a7253ac413176f2b074cf7815e54n);
+  if ((absTick & 1024) !== 0) ratio2 = mulShift(ratio2, 0xf3392b0822b70005940c7a398e4b70f3n);
+  if ((absTick & 2048) !== 0) ratio2 = mulShift(ratio2, 0xe7159475a2c29b7443b29c7fa6e889d9n);
+  if ((absTick & 4096) !== 0) ratio2 = mulShift(ratio2, 0xd097f3bdfd2022b8845ad8f792aa5825n);
+  if ((absTick & 8192) !== 0) ratio2 = mulShift(ratio2, 0xa9f746462d870fdf8a65dc1f90e061e5n);
+  if ((absTick & 16384) !== 0) ratio2 = mulShift(ratio2, 0x70d869a156d2a1b890bb3df62baf32f7n);
+  if ((absTick & 32768) !== 0) ratio2 = mulShift(ratio2, 0x31be135f97d08fd981231505542fcfa6n);
+  if ((absTick & 65536) !== 0) ratio2 = mulShift(ratio2, 0x9aa508b5b7a84e1c677de54f3e99bc9n);
+  if ((absTick & 131072) !== 0) ratio2 = mulShift(ratio2, 0x5d6af8dedb81196699c329225ee604n);
+  if ((absTick & 262144) !== 0) ratio2 = mulShift(ratio2, 0x2216e584f5fa1ea926041bedfe98n);
+  if ((absTick & 524288) !== 0) ratio2 = mulShift(ratio2, 0x48a170391f7dc42444e8fa2n);
+  if (tick > 0) ratio2 = MAX_UINT256 / ratio2;
+  return ratio2 % Q32 > 0n ? ratio2 / Q32 + 1n : ratio2 / Q32;
+}
+function getSqrtPriceX64AtTick(tick) {
+  return getSqrtRatioX96AtTick(tick) >> 32n;
+}
+var ONE_X64 = 1n << 64n;
+
+// src/services/launchMath.ts
+var Q64 = 1n << 64n;
+function minBig(a, b) {
+  return a < b ? a : b;
+}
+function maxBig(a, b) {
+  return a > b ? a : b;
+}
+function mulDiv(a, b, den) {
+  if (den <= 0n) return 0n;
+  return a * b / den;
+}
+function mulDivRoundingUp(a, b, den) {
+  if (den <= 0n) return 0n;
+  const product = a * b;
+  const result = product / den;
+  return product % den > 0n ? result + 1n : result;
+}
+function divRoundingUp(num3, den) {
+  if (den <= 0n) return 0n;
+  return num3 % den > 0n ? num3 / den + 1n : num3 / den;
+}
+function getAmountADelta(sqrtA, sqrtB, liquidity, roundUp) {
+  const lo = minBig(sqrtA, sqrtB);
+  const hi = maxBig(sqrtA, sqrtB);
+  if (lo <= 0n || liquidity <= 0n || hi <= lo) return 0n;
+  const numerator1 = liquidity << 64n;
+  const numerator2 = hi - lo;
+  if (roundUp) {
+    return divRoundingUp(divRoundingUp(numerator1 * numerator2, hi), lo);
+  }
+  return numerator1 * numerator2 / hi / lo;
+}
+function getAmountBDelta(sqrtA, sqrtB, liquidity, roundUp) {
+  const lo = minBig(sqrtA, sqrtB);
+  const hi = maxBig(sqrtA, sqrtB);
+  if (liquidity <= 0n || hi <= lo) return 0n;
+  const diff = hi - lo;
+  return roundUp ? mulDivRoundingUp(liquidity, diff, Q64) : mulDiv(liquidity, diff, Q64);
+}
+function amountsAtSqrt(args) {
+  const L = args.liquidity;
+  const lo = args.sqrtLower;
+  const hi = args.sqrtUpper;
+  const p = args.sqrtPrice;
+  if (L <= 0n || lo <= 0n || hi <= lo || p <= 0n) return { amountA: 0n, amountB: 0n };
+  if (p <= lo) return { amountA: getAmountADelta(lo, hi, L, false), amountB: 0n };
+  if (p >= hi) return { amountA: 0n, amountB: getAmountBDelta(lo, hi, L, false) };
+  return {
+    amountA: getAmountADelta(p, hi, L, false),
+    amountB: getAmountBDelta(lo, p, L, false)
+  };
+}
+var HUGE_QUOTE_IN = 1n << 100n;
+
+// src/services/poolSanity.ts
+function backingShares(rows) {
+  const grouped = /* @__PURE__ */ new Map();
+  for (const row of rows) {
+    if (!(row.usd > 0) || !row.symbol) continue;
+    const key = `${row.contract.toLowerCase()}:${row.symbol.toUpperCase()}`;
+    const prev = grouped.get(key);
+    if (prev) prev.usd += row.usd;
+    else grouped.set(key, { symbol: row.symbol.toUpperCase(), contract: row.contract, usd: row.usd, share: 0 });
+  }
+  const list = [...grouped.values()].sort((a, b) => b.usd - a.usd || a.symbol.localeCompare(b.symbol));
+  const total = list.reduce((sum, row) => sum + row.usd, 0);
+  if (!(total > 0)) return [];
+  for (const row of list) row.share = row.usd / total;
+  return list;
+}
+function rawToNumber(raw, precision) {
+  const neg = raw < 0n;
+  const abs = neg ? -raw : raw;
+  const scale = 10n ** BigInt(Math.max(0, precision));
+  const whole = abs / scale;
+  const frac = abs % scale;
+  const n = Number(whole) + Number(frac) / Number(scale);
+  return neg ? -n : n;
+}
+function ratio(num3, den) {
+  if (den <= 0n) return 0;
+  const scale = 10n ** 24n;
+  return Number(num3 * scale / den) / 1e24;
+}
+function midQuotePerToken(sqrt, tokenIsA, tokenPrecision, quotePrecision) {
+  if (sqrt <= 0n) return 0;
+  const decA = tokenIsA ? tokenPrecision : quotePrecision;
+  const decB = tokenIsA ? quotePrecision : tokenPrecision;
+  const raw = ratio(sqrt * sqrt, 1n << 128n);
+  const humanAB = raw * 10 ** (decA - decB);
+  if (!(humanAB > 0) || !Number.isFinite(humanAB)) return 0;
+  return tokenIsA ? humanAB : 1 / humanAB;
+}
+function dust(n, scale) {
+  const tol = Math.max(1e-8, Math.abs(scale) * 1e-9);
+  return Math.abs(n) <= tol ? 0 : n;
+}
+function posDiv(num3, den) {
+  if (!(den > 0) || !Number.isFinite(num3) || !Number.isFinite(den)) return null;
+  const q = num3 / den;
+  return Number.isFinite(q) ? q : null;
+}
+function usdOrNull(quote, quoteUsd) {
+  if (!(quoteUsd > 0) || !Number.isFinite(quote)) return null;
+  const n = quote * quoteUsd;
+  return Number.isFinite(n) ? n : null;
+}
+function buildSanity(input) {
+  let lockedTokens;
+  let lockedQuote;
+  let tokensOut;
+  let quoteIn;
+  if (input.settled) {
+    lockedTokens = input.settled.lockedTokens;
+    lockedQuote = input.settled.lockedQuote;
+    tokensOut = 0;
+    quoteIn = 0;
+  } else {
+    const sqrtLower = getSqrtPriceX64AtTick(input.tickLower);
+    const sqrtUpper = getSqrtPriceX64AtTick(input.tickUpper);
+    const sqrtStart = input.sqrtStart > 0n ? input.sqrtStart : input.tokenIsA ? sqrtLower : sqrtUpper;
+    const now = amountsAtSqrt({
+      liquidity: input.liquidity,
+      sqrtLower,
+      sqrtUpper,
+      sqrtPrice: input.sqrtNow
+    });
+    const start = amountsAtSqrt({
+      liquidity: input.liquidity,
+      sqrtLower,
+      sqrtUpper,
+      sqrtPrice: sqrtStart
+    });
+    const tokenRaw = (side) => input.tokenIsA ? side.amountA : side.amountB;
+    const quoteRaw = (side) => input.tokenIsA ? side.amountB : side.amountA;
+    lockedTokens = rawToNumber(tokenRaw(now), input.tokenPrecision);
+    lockedQuote = rawToNumber(quoteRaw(now), input.quotePrecision);
+    const startTokens = rawToNumber(tokenRaw(start), input.tokenPrecision);
+    const startQuote = rawToNumber(quoteRaw(start), input.quotePrecision);
+    tokensOut = Math.max(0, dust(startTokens - lockedTokens, input.maxSupply));
+    quoteIn = Math.max(0, dust(lockedQuote - startQuote, lockedQuote));
+  }
+  const avgPaidQuote = posDiv(quoteIn, tokensOut);
+  const midQuote = input.midQuote != null && input.midQuote > 0 ? input.midQuote : midQuotePerToken(input.sqrtNow, input.tokenIsA, input.tokenPrecision, input.quotePrecision);
+  const quoteUsd = input.quoteUsd > 0 ? input.quoteUsd : 0;
+  const midUsd = usdOrNull(midQuote, quoteUsd);
+  const avgPaidUsd = avgPaidQuote == null ? null : usdOrNull(avgPaidQuote, quoteUsd);
+  const hardBackingUsd = usdOrNull(lockedQuote, quoteUsd);
+  const liquidBackingUsd = input.allPoolsQuoteUsd != null && input.allPoolsQuoteUsd > 0 ? input.allPoolsQuoteUsd : hardBackingUsd;
+  const maxSupply = Number.isFinite(input.maxSupply) ? input.maxSupply : 0;
+  const swapAlcorTokens = Number.isFinite(input.swapAlcorTokens) ? input.swapAlcorTokens : 0;
+  const tradableSupply = dust(maxSupply - lockedTokens, maxSupply);
+  const walletFloat = dust(maxSupply - swapAlcorTokens, maxSupply);
+  const satelliteTokens = dust(swapAlcorTokens - lockedTokens, maxSupply);
+  const tradablePrintUsd = midUsd != null ? midUsd * tradableSupply : null;
+  const walletPrintUsd = midUsd != null ? midUsd * walletFloat : null;
+  const fullPrintUsd = midUsd != null ? midUsd * maxSupply : null;
+  const tradablePrintQuote = midQuote > 0 ? midQuote * tradableSupply : 0;
+  const walletPrintQuote = midQuote > 0 ? midQuote * walletFloat : 0;
+  const fullPrintQuote = midQuote > 0 ? midQuote * maxSupply : 0;
+  const redeemQuote = posDiv(lockedQuote, tradableSupply);
+  const redeemUsd = redeemQuote == null ? null : usdOrNull(redeemQuote, quoteUsd);
+  const avgOverRedeem = avgPaidQuote != null && redeemQuote != null && redeemQuote > 0 ? avgPaidQuote / redeemQuote : null;
+  const backingOverFull = posDiv(lockedQuote, fullPrintQuote);
+  const backingOverWallet = posDiv(lockedQuote, walletPrintQuote);
+  const bookCover = posDiv(lockedQuote, tradablePrintQuote);
+  const poolRedeemCover = input.allPoolsQuoteUsd != null && walletPrintUsd != null ? posDiv(input.allPoolsQuoteUsd, walletPrintUsd) : null;
+  const volOverBacking = input.volumeUsd24 != null && hardBackingUsd != null ? posDiv(input.volumeUsd24, hardBackingUsd) : null;
+  const volOverTradable = input.volumeUsd24 != null && tradablePrintUsd != null && tradablePrintUsd > 0 ? posDiv(input.volumeUsd24, tradablePrintUsd) : null;
+  const looseOk = walletFloat >= 0 && satelliteTokens >= 0;
+  const lpLoyalty = looseOk ? posDiv(satelliteTokens, satelliteTokens + walletFloat) : null;
+  return {
+    midQuote,
+    midUsd,
+    lockedQuote,
+    lockedTokens,
+    quoteIn,
+    tokensOut,
+    avgPaidQuote,
+    avgPaidUsd,
+    tradableSupply,
+    tradablePrintUsd,
+    walletFloat,
+    walletPrintUsd,
+    swapAlcorTokens,
+    satelliteTokens,
+    hardBackingUsd,
+    liquidBackingUsd,
+    unlockUnix: 0,
+    fullPrintUsd,
+    backingOverFull,
+    backingOverWallet,
+    poolTvlUsd: input.poolTvlUsd,
+    volumeUsd24: input.volumeUsd24,
+    volOverBacking,
+    volOverTradable,
+    redeemQuote,
+    redeemUsd,
+    avgOverRedeem,
+    poolRedeemCover,
+    bookCover,
+    lpLoyalty,
+    unpricedPools: input.unpricedPools ?? 0,
+    backing: [],
+    poolBook: [],
+    marks: [],
+    backingQuotes: [],
+    bare: false,
+    pureBacking: []
+  };
+}
+function backingFromPositions(args) {
+  const tokenSym = args.tokenSymbol.toUpperCase();
+  const seen = /* @__PURE__ */ new Set();
+  let usd = 0;
+  let tokens = 0;
+  const marks = [];
+  for (const quote of args.quotes) {
+    const hits = [];
+    for (const pos of args.positions) {
+      if (pos.closed) continue;
+      const id = Number(pos.id) || 0;
+      if (id > 0 && seen.has(id)) continue;
+      const a = parseAsset(pos.amountA ?? "");
+      const b = parseAsset(pos.amountB ?? "");
+      if (!a || !b) continue;
+      const tokenSide = a.symbol === tokenSym ? a : b.symbol === tokenSym ? b : null;
+      const quoteSide = tokenSide === a ? b : tokenSide === b ? a : null;
+      if (!tokenSide || !quoteSide || quoteSide.symbol !== quote.symbol.toUpperCase()) continue;
+      if (args.pools && quote.contract) {
+        const pool = args.pools.find((row) => Number(row.id) === Number(pos.pool));
+        if (pool) {
+          const side = [pool.tokenA, pool.tokenB].find(
+            (s) => s?.symbol?.toUpperCase() === quote.symbol.toUpperCase()
+          );
+          if (!side || (side.contract || "").toLowerCase() !== quote.contract.toLowerCase()) continue;
+        }
+      }
+      if (id > 0) seen.add(id);
+      const quoteQty = Number(quoteSide.amount);
+      const tokenQty = Number(tokenSide.amount);
+      const px = args.price(quote.contract, quote.symbol);
+      const sideUsd = px > 0 && quoteQty > 0 ? quoteQty * px : 0;
+      usd += sideUsd;
+      tokens += Number.isFinite(tokenQty) && tokenQty > 0 ? tokenQty : 0;
+      hits.push({
+        symbol: quote.symbol.toUpperCase(),
+        contract: quote.contract,
+        positionId: id,
+        poolId: Number(pos.pool) || 0,
+        usd: sideUsd,
+        quoteQty: Number.isFinite(quoteQty) && quoteQty > 0 ? quoteQty : 0
+      });
+    }
+    hits.sort((p, q) => q.usd - p.usd || q.quoteQty - p.quoteQty);
+    marks.push(...hits);
+  }
+  return { usd, tokens, marks };
+}
+function asBigint(v) {
+  if (typeof v === "bigint") return v;
+  if (typeof v === "number" && Number.isFinite(v)) return BigInt(Math.trunc(v));
+  const s = String(v ?? "").trim();
+  if (!/^-?\d+$/.test(s)) return 0n;
+  return BigInt(s);
+}
+function num(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
 function pick(row, ...keys) {
   if (!row) return void 0;
   for (const k of keys) if (row[k] != null) return row[k];
   return void 0;
 }
+function sameToken2(side, symbol, contract) {
+  if (!side?.symbol || !side.contract) return false;
+  return side.symbol.toUpperCase() === symbol.toUpperCase() && side.contract.toLowerCase() === contract.toLowerCase();
+}
+async function quoteBookUsd(pools, tokenSymbol, tokenContract) {
+  const sides = [];
+  for (const pool of pools) {
+    const tokenIsA = sameToken2(pool.tokenA, tokenSymbol, tokenContract);
+    const tokenIsB = sameToken2(pool.tokenB, tokenSymbol, tokenContract);
+    const other = tokenIsA ? pool.tokenB : tokenIsB ? pool.tokenA : void 0;
+    const tokenSide = tokenIsA ? pool.tokenA : tokenIsB ? pool.tokenB : void 0;
+    const qty2 = Number(other?.quantity) || 0;
+    if (!other?.symbol || !other.contract) continue;
+    sides.push({
+      id: Number(pool.id) || 0,
+      contract: other.contract,
+      symbol: other.symbol,
+      qty: qty2,
+      tokenQty: Number(tokenSide?.quantity) || 0
+    });
+  }
+  const keys = [...new Set(sides.map((s) => `${s.contract.toLowerCase()}:${s.symbol.toUpperCase()}`))];
+  const prices = /* @__PURE__ */ new Map();
+  await Promise.all(
+    keys.map(async (key) => {
+      const [contract, symbol] = key.split(":");
+      const usd2 = await fetchAlcorUsdPrice(contract, symbol).catch(() => 0);
+      prices.set(key, usd2);
+    })
+  );
+  let usd = 0;
+  let unpriced = 0;
+  const priced = [];
+  const poolBook = [];
+  for (const side of sides) {
+    const px = prices.get(`${side.contract.toLowerCase()}:${side.symbol.toUpperCase()}`) ?? 0;
+    const sideUsd = px > 0 && side.qty > 0 ? side.qty * px : 0;
+    if (side.qty > 0 && !(px > 0)) unpriced += 1;
+    else if (sideUsd > 0) {
+      usd += sideUsd;
+      priced.push({ symbol: side.symbol, contract: side.contract, usd: sideUsd });
+    }
+    if (side.id > 0) {
+      poolBook.push({
+        id: side.id,
+        quoteSymbol: side.symbol.toUpperCase(),
+        quoteContract: side.contract,
+        tokenQty: side.tokenQty,
+        quoteUsd: sideUsd
+      });
+    }
+  }
+  return { usd, unpriced, backing: backingShares(priced), poolBook };
+}
+async function daySwapVolume(symbol, contract, pools, usd) {
+  try {
+    const book = await loadVolumeBook();
+    const key = alcorTokenId(symbol, contract);
+    return book.has(key) ? book.get(key)?.swap ?? 0 : 0;
+  } catch {
+    return pools ? tokenDayVolume(pools, symbol, contract, usd) : null;
+  }
+}
+async function readLockedPosition(args) {
+  if (args.positionId > 0) {
+    const row = await readPosition(args.poolId, args.positionId);
+    if (row && asBigint(pick(row, "liquidity")) > 0n) return row;
+  }
+  const rows = await readPositions(args.poolId);
+  const matched = rows.filter((row) => {
+    const lo = num(pick(row, "tickLower", "tick_lower"));
+    const hi = num(pick(row, "tickUpper", "tick_upper"));
+    return lo === args.tickLower && hi === args.tickUpper && asBigint(pick(row, "liquidity")) > 0n;
+  });
+  matched.sort((a, b) => {
+    const d = asBigint(pick(b, "liquidity")) - asBigint(pick(a, "liquidity"));
+    return d > 0n ? 1 : d < 0n ? -1 : 0;
+  });
+  return matched[0] ?? null;
+}
+async function loadPoolSanity(args) {
+  if (!(args.poolId > 0)) throw new Error("Launch pair is not on Alcor yet.");
+  const [pool, position, acct] = await Promise.all([
+    readPool(args.poolId),
+    readLockedPosition(args),
+    readAccounts(args.contract, SWAP_ALCOR, args.symbol)
+  ]);
+  if (!pool) throw new Error("Main pool was not found on swap.alcor.");
+  if (!position) throw new Error("Day-one locked position is not on this pool yet.");
+  const tokenA = pool.tokenA;
+  const tokenB = pool.tokenB;
+  const parsedA = parseAsset(tokenA?.quantity ?? "");
+  const parsedB = parseAsset(tokenB?.quantity ?? "");
+  const tokenIsA = Boolean(
+    parsedA && parsedA.symbol.toUpperCase() === args.symbol.toUpperCase() && String(tokenA?.contract ?? "").toLowerCase() === args.contract.toLowerCase()
+  );
+  const quoteSide = tokenIsA ? parsedB : parsedA;
+  const quotePrecision = quoteSide?.precision ?? 0;
+  const slot = pool.currSlot;
+  const sqrtNow = asBigint(slot?.sqrtPriceX64 ?? pool.sqrtPriceX64);
+  const liquidity = asBigint(pick(position, "liquidity"));
+  const swapAlcorTokens = assetAmountNumber(String(pick(acct.rows[0], "balance") ?? "0"));
+  const tickLowerRaw = pick(position, "tickLower", "tick_lower");
+  const tickUpperRaw = pick(position, "tickUpper", "tick_upper");
+  const tickLower = tickLowerRaw == null ? args.tickLower : num(tickLowerRaw);
+  const tickUpper = tickUpperRaw == null ? args.tickUpper : num(tickUpperRaw);
+  const [quoteUsd, tokenUsd, listed, mainPool] = await Promise.all([
+    args.quoteContract ? fetchAlcorUsdPrice(args.quoteContract, args.quoteSymbol).catch(() => 0) : Promise.resolve(0),
+    fetchAlcorUsdPrice(args.contract, args.symbol).catch(() => 0),
+    fetchSwapPoolsForToken(args.symbol, args.contract).catch(() => null),
+    fetchSwapPool(args.poolId).catch(() => null)
+  ]);
+  let allPoolsQuoteUsd = null;
+  let unpricedPools = 0;
+  let backing = [];
+  let poolBook = [];
+  if (listed) {
+    const book = await quoteBookUsd(listed, args.symbol, args.contract);
+    allPoolsQuoteUsd = book.usd;
+    unpricedPools = book.unpriced;
+    backing = book.backing;
+    poolBook = book.poolBook;
+  }
+  const volumeUsd24 = await daySwapVolume(args.symbol, args.contract, listed, tokenUsd);
+  const listedMain = listed?.find((row) => Number(row.id) === args.poolId);
+  const reportedTvl = Number(mainPool?.tvlUSD) || Number(listedMain?.tvlUSD) || 0;
+  const tokenQty = assetAmountNumber(String((tokenIsA ? tokenA : tokenB)?.quantity ?? ""));
+  const quoteQty = assetAmountNumber(String((tokenIsA ? tokenB : tokenA)?.quantity ?? ""));
+  const mid = midQuotePerToken(sqrtNow, tokenIsA, args.tokenPrecision, quotePrecision);
+  const tokenPx = tokenUsd > 0 ? tokenUsd : quoteUsd > 0 && mid > 0 ? mid * quoteUsd : 0;
+  const markedTvl = tokenQty * tokenPx + quoteQty * (quoteUsd > 0 ? quoteUsd : 0);
+  const poolTvlUsd = reportedTvl > 0 ? reportedTvl : markedTvl > 0 ? markedTvl : null;
+  const view = buildSanity({
+    maxSupply: args.maxSupply,
+    tokenPrecision: args.tokenPrecision,
+    quotePrecision,
+    tokenIsA,
+    sqrtNow,
+    sqrtStart: asBigint(args.sqrtStart),
+    tickLower,
+    tickUpper,
+    liquidity,
+    swapAlcorTokens,
+    quoteUsd,
+    allPoolsQuoteUsd,
+    poolTvlUsd,
+    volumeUsd24,
+    unpricedPools
+  });
+  const posId = num(pick(position, "id")) || args.positionId;
+  const lock = posId > 0 ? await readLock(posId).catch(() => null) : null;
+  const unlockUnix = num(pick(lock, "unlockTime", "unlock_time"));
+  return { ...view, unlockUnix, backing, poolBook };
+}
+async function loadCoreSanity(args) {
+  const spec = coreLiquidOf(args.contract, args.symbol);
+  if (!spec) throw new Error("Backing pools are not set for this token.");
+  const [acct, listed, tokenUsd, nests, held] = await Promise.all([
+    readAccounts(args.contract, SWAP_ALCOR, args.symbol),
+    fetchSwapPoolsForToken(args.symbol, args.contract).catch(() => null),
+    fetchAlcorUsdPrice(args.contract, args.symbol).catch(() => 0),
+    Promise.all(spec.owners.map((owner) => fetchAccountPositions(owner))),
+    args.symbol.toUpperCase() === "EASY" ? Promise.all(
+      ["bridge.strx", "escrowhold", "hands.mon3y"].map(
+        (owner) => readAccounts(args.contract, owner, args.symbol)
+      )
+    ) : Promise.resolve([])
+  ]);
+  const prices = /* @__PURE__ */ new Map();
+  await Promise.all(
+    spec.quotes.map(async (q) => {
+      prices.set(`${q.contract}:${q.symbol}`, await fetchAlcorUsdPrice(q.contract, q.symbol).catch(() => 0));
+    })
+  );
+  const have = new Set((listed ?? []).map((row) => Number(row.id)));
+  const missing = [
+    ...new Set(
+      nests.flat().map((pos) => Number(pos.pool) || 0).filter((id) => id > 0 && !have.has(id))
+    )
+  ];
+  const extra = (await Promise.all(missing.map((id) => fetchSwapPool(id).catch(() => null)))).filter((row) => row != null);
+  const pools = [...listed ?? [], ...extra];
+  const summed = spec.bare ? { usd: 0, tokens: 0, marks: [] } : backingFromPositions({
+    tokenSymbol: args.symbol,
+    quotes: spec.quotes.map((q) => ({ symbol: q.symbol, contract: q.contract })),
+    positions: nests.flat(),
+    price: (contract, symbol) => prices.get(`${contract}:${symbol}`) ?? 0,
+    pools
+  });
+  const one = spec.quotes.length === 1 ? spec.quotes[0] : null;
+  const quoteUsd = one ? prices.get(`${one.contract}:${one.symbol}`) ?? 0 : 1;
+  const lockedQuote = one ? summed.marks.reduce((sum, row) => sum + row.quoteQty, 0) : summed.usd;
+  const midQuote = quoteUsd > 0 && tokenUsd > 0 ? tokenUsd / quoteUsd : tokenUsd > 0 ? tokenUsd : 0;
+  let allPoolsQuoteUsd = null;
+  let unpricedPools = 0;
+  let backing = [];
+  let poolBook = [];
+  if (listed) {
+    const book = await quoteBookUsd(listed, args.symbol, args.contract);
+    allPoolsQuoteUsd = book.usd;
+    unpricedPools = book.unpriced;
+    backing = book.backing;
+    poolBook = book.poolBook;
+  }
+  const volumeUsd24 = await daySwapVolume(args.symbol, args.contract, listed, tokenUsd);
+  const poolIds = new Set(summed.marks.map((row) => row.poolId));
+  const reportedTvl = (listed ?? []).filter((row) => poolIds.has(Number(row.id))).reduce((sum, row) => sum + (Number(row.tvlUSD) || 0), 0);
+  const view = buildSanity({
+    maxSupply: args.maxSupply,
+    tokenPrecision: args.tokenPrecision,
+    quotePrecision: 6,
+    tokenIsA: true,
+    sqrtNow: 0n,
+    sqrtStart: 0n,
+    tickLower: 0,
+    tickUpper: 0,
+    liquidity: 0n,
+    swapAlcorTokens: assetAmountNumber(String(pick(acct.rows[0], "balance") ?? "0")),
+    quoteUsd,
+    allPoolsQuoteUsd,
+    poolTvlUsd: reportedTvl > 0 ? reportedTvl : summed.usd > 0 ? summed.usd : null,
+    volumeUsd24,
+    unpricedPools,
+    settled: { lockedTokens: summed.tokens, lockedQuote },
+    midQuote
+  });
+  const printSupply = Math.max(
+    0,
+    args.maxSupply - held.reduce((sum, row) => sum + assetAmountNumber(String(pick(row.rows[0], "balance") ?? "0")), 0)
+  );
+  return {
+    ...view,
+    fullPrintUsd: view.midUsd != null ? view.midUsd * printSupply : null,
+    backingOverFull: posDiv(view.lockedQuote, view.midQuote > 0 ? view.midQuote * printSupply : 0),
+    hardBackingUsd: spec.bare ? null : view.hardBackingUsd,
+    backing,
+    poolBook,
+    marks: summed.marks,
+    backingQuotes: spec.quotes.map((q) => ({ symbol: q.symbol, contract: q.contract })),
+    bare: spec.bare,
+    pureBacking: backingShares(summed.marks.map((row) => ({ symbol: row.symbol, contract: row.contract, usd: row.usd })))
+  };
+}
+
+// src/services/leaderboardStore.ts
+var ALCOR_POOL2 = "https://proton.alcor.exchange/api/v2/swap/pools";
+function pick2(row, ...keys) {
+  if (!row) return void 0;
+  for (const k of keys) if (row[k] != null) return row[k];
+  return void 0;
+}
 function quoteOf(row) {
-  const q = pick(row, "quote");
+  const q = pick2(row, "quote");
   return { symbol: parseAsset(q?.quantity ?? "")?.symbol ?? "", contract: String(q?.contract ?? "") };
 }
 function seenMs2(raw) {
@@ -21914,65 +22801,141 @@ async function fetchPool(id) {
   }
 }
 async function holdersOf(program, contract, symbol, stat) {
-  if (program === "flexforex") return Math.max(0, Number(pick(stat, "flexer_count")) || 0);
+  if (program === "flexforex") return Math.max(0, Number(pick2(stat, "flexer_count")) || 0);
   const rows = await readFlexers(contract, symbol, 500).catch(() => []);
   return rows.length;
 }
 async function loadFreshBoard() {
+  const bookPromise = loadVolumeBook().catch(() => null);
   const groups = await Promise.all(
     FLEX_PROGRAMS.map(async (p) => {
       const code = flexAccount(p.id);
-      const rows = await readLaunches(code, 200).catch(() => []);
-      return rows.filter((r) => Boolean(pick(r, "launched"))).map((row) => {
-        const symbol = symbolCodeOf(pick(row, "token_symbol", "symbol"));
+      const rows = await readLaunches(code, 1e3).catch(() => []);
+      return rows.map((row) => {
+        const symbol = symbolCodeOf(pick2(row, "token_symbol", "symbol"));
         const quote = quoteOf(row);
-        const poolId = Number(pick(row, "pure_liquid_alcor_pool_id", "pool_id", "poolId") ?? 0);
-        return { program: p.id, contract: code, symbol, quote, poolId, row };
+        const poolId = Number(pick2(row, "pure_liquid_alcor_pool_id", "pool_id", "poolId") ?? 0);
+        return { program: p.id, contract: code, symbol, quote, poolId, launched: Boolean(pick2(row, "launched")) };
       }).filter((item) => item.symbol);
     })
   );
-  const launched = groups.flat();
-  const overlay = await loadSiteSandbox();
-  const skip = overlay?.mockKeys() ?? /* @__PURE__ */ new Set();
-  const chain = launched.filter((item) => !skip.has(`${item.contract}:${item.symbol}`));
-  const tokens = await Promise.all(
-    chain.map(async (item) => {
-      const [stat, pool, usdPrice, quoteUsd] = await Promise.all([
-        readStat(item.contract, item.symbol).catch(() => null),
-        fetchPool(item.poolId),
-        fetchAlcorUsdPrice(item.contract, item.symbol).catch(() => 0),
-        item.quote.contract ? fetchAlcorUsdPrice(item.quote.contract, item.quote.symbol).catch(() => 0) : Promise.resolve(0)
-      ]);
-      const supply = parseAsset(String(pick(stat, "supply") ?? ""));
-      const mcapUsd = supply && usdPrice > 0 ? Number(supply.amount) * usdPrice : 0;
-      const tvl = Number(pool?.tvlUSD || 0);
-      const quoteQty = sideQty(pool, item.quote.symbol, item.quote.contract);
-      const liqUsd = tvl > 0 ? tvl : quoteUsd > 0 ? quoteQty * quoteUsd : 0;
-      const backingUsd = quoteUsd > 0 && quoteQty > 0 ? quoteQty * quoteUsd : 0;
-      const holders = await holdersOf(item.program, item.contract, item.symbol, stat);
+  const cores = await Promise.all(
+    PROJECT_CORE_TOKENS.map(async (t) => {
+      const pool = await fetchTopSwapPool(t.symbol, t.contract).catch(() => null);
+      const other = pool ? poolCounterparty(pool, t.symbol, t.contract) : void 0;
       return {
-        id: `${item.contract}:${item.symbol}`,
-        program: item.program,
-        contract: item.contract,
-        symbol: item.symbol,
-        quoteSymbol: item.quote.symbol,
-        quoteContract: item.quote.contract,
-        poolId: item.poolId,
-        firstSeenAt: seenMs2(pool?.firstSeenAt) || item.poolId,
-        mcapUsd,
-        liqUsd,
-        backingUsd,
-        volumeUsd: Number(pool?.volumeUSD24 || 0),
-        holders
+        program: t.program,
+        contract: t.contract,
+        symbol: t.symbol,
+        quote: {
+          symbol: String(other?.symbol ?? "").toUpperCase(),
+          contract: String(other?.contract ?? "")
+        },
+        poolId: Number(pool?.id ?? 0),
+        pre: false
       };
     })
   );
+  const book = await bookPromise;
+  const live = (await Promise.all(
+    groups.flat().map(async (item) => {
+      const onAlcor = book?.get(alcorTokenId(item.symbol, item.contract))?.pools ?? 0;
+      if (item.launched) return { ...item, pre: false };
+      if (!(item.poolId > 0) && !(onAlcor > 0) && !await readPresale(item.contract, item.symbol).catch(() => null)) return null;
+      return { ...item, pre: true };
+    })
+  )).filter((item) => item != null);
+  const launched = [...live, ...cores];
+  const overlay = await loadSiteSandbox();
+  const skip = overlay?.mockKeys() ?? /* @__PURE__ */ new Set();
+  const chain = launched.filter((item) => !skip.has(`${item.contract}:${item.symbol}`));
+  const tokens = await mapLimit(chain, 2, async (item) => {
+    const [stat, listed, usdPrice, quoteUsd] = await Promise.all([
+      readStat(item.contract, item.symbol).catch(() => null),
+      fetchSwapPoolsForToken(item.symbol, item.contract).catch(() => []),
+      fetchAlcorUsdPrice(item.contract, item.symbol).catch(() => 0),
+      item.quote.contract ? fetchAlcorUsdPrice(item.quote.contract, item.quote.symbol).catch(() => 0) : Promise.resolve(0)
+    ]);
+    const pool = listed.find((row) => Number(row.id) === item.poolId) ?? await fetchPool(item.poolId);
+    const supply = parseAsset(String(pick2(stat, "supply") ?? ""));
+    const mcapUsd = supply && usdPrice > 0 ? Number(supply.amount) * usdPrice : 0;
+    const tvl = listed.reduce((sum, row) => sum + (Number(row.tvlUSD) || 0), 0) || Number(pool?.tvlUSD || 0);
+    const quoteQty = sideQty(pool, item.quote.symbol, item.quote.contract);
+    const liqUsd = tvl > 0 ? tvl : quoteUsd > 0 ? quoteQty * quoteUsd : 0;
+    const liquid = coreLiquidOf(item.contract, item.symbol);
+    let backingUsd = quoteUsd > 0 && quoteQty > 0 ? quoteQty * quoteUsd : 0;
+    if (liquid && !liquid.bare) {
+      const positions = (await Promise.all(liquid.owners.map((owner) => fetchAccountPositions(owner)))).flat();
+      const have = new Set(listed.map((row) => Number(row.id)));
+      const extra = (await Promise.all(
+        [...new Set(positions.map((pos) => Number(pos.pool) || 0))].filter((id) => id > 0 && !have.has(id)).map((id) => fetchSwapPool(id).catch(() => null))
+      )).filter((row) => row != null);
+      const prices = /* @__PURE__ */ new Map();
+      await Promise.all(
+        liquid.quotes.map(async (q) => {
+          const px = q.symbol === item.quote.symbol && q.contract === item.quote.contract && quoteUsd > 0 ? quoteUsd : await fetchAlcorUsdPrice(q.contract, q.symbol).catch(() => 0);
+          prices.set(`${q.contract}:${q.symbol}`, px);
+        })
+      );
+      const summed = backingFromPositions({
+        tokenSymbol: item.symbol,
+        quotes: liquid.quotes.map((q) => ({ symbol: q.symbol, contract: q.contract })),
+        positions,
+        pools: [...listed, ...extra],
+        price: (contract, symbol) => prices.get(`${contract}:${symbol}`) ?? 0
+      });
+      if (summed.usd > 0) backingUsd = summed.usd;
+    }
+    const key = alcorTokenId(item.symbol, item.contract);
+    const volumeUsd = book ? book.get(key)?.swap ?? 0 : tokenDayVolume(listed.length ? listed : pool ? [pool] : [], item.symbol, item.contract, usdPrice);
+    const holders = await holdersOf(item.program, item.contract, item.symbol, stat);
+    return {
+      id: `${item.contract}:${item.symbol}`,
+      program: item.program,
+      contract: item.contract,
+      symbol: item.symbol,
+      quoteSymbol: item.quote.symbol,
+      quoteContract: item.quote.contract,
+      poolId: item.poolId,
+      firstSeenAt: seenMs2(pool?.firstSeenAt) || item.poolId,
+      mcapUsd,
+      liqUsd,
+      backingUsd,
+      volumeUsd,
+      holders,
+      pre: "pre" in item ? item.pre : false
+    };
+  });
   return overlay ? overlay.mergeBoard(tokens) : tokens;
+}
+async function mapLimit(items, limit, run) {
+  const out = new Array(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await run(items[i]);
+    }
+  });
+  await Promise.all(workers);
+  return out;
 }
 
 // src/services/mechanicsLive.ts
 init_assets();
-function pick2(row, ...keys) {
+
+// src/services/mechanicsScore.ts
+function rankHolders(rows) {
+  const ranked = [...rows].filter((r) => r.owner && r.raw > 0).sort((a, b) => b.raw - a.raw || a.owner.localeCompare(b.owner));
+  const out = /* @__PURE__ */ new Map();
+  ranked.forEach((row, i) => {
+    out.set(row.owner, i + 1);
+  });
+  return out;
+}
+
+// src/services/mechanicsLive.ts
+function pick3(row, ...keys) {
   if (!row) return void 0;
   for (const k of keys) if (row[k] != null) return row[k];
   return void 0;
@@ -21980,6 +22943,45 @@ function pick2(row, ...keys) {
 var SKIP_OWNERS = new Set(
   FLEX_PROGRAMS.flatMap((p) => [flexAccount(p.id), ...p.vaults]).map((s) => s.toLowerCase())
 );
+function num2(v) {
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  if (typeof v === "string" && v) {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
+  }
+  return 0;
+}
+async function loadTokenMetricsFresh(contract, symbol, poolId) {
+  const code = contract.trim().toLowerCase();
+  const sym = symbol.trim().toUpperCase();
+  const [flexers, positions] = await Promise.all([
+    readFlexers(code, sym, 500).catch(() => []),
+    poolId > 0 ? readPositions(poolId).catch(() => []) : Promise.resolve([])
+  ]);
+  const balances = flexers.map((row) => {
+    const owner = String(pick3(row, "owner") ?? "").toLowerCase();
+    const raw = parseAsset(String(pick3(row, "balance") ?? ""));
+    const amount = raw ? Number(raw.amount) : 0;
+    return { owner, raw: amount };
+  }).filter((row) => row.owner && !SKIP_OWNERS.has(row.owner) && row.owner !== code);
+  const ranks = rankHolders(balances);
+  const holdByOwner = balances.map((row) => [row.owner, row.raw]);
+  const lpByOwner = /* @__PURE__ */ new Map();
+  let totalLiq = 0;
+  for (const pos of positions) {
+    const owner = String(pick3(pos, "owner") ?? "").toLowerCase();
+    const liq = num2(pick3(pos, "liquidity"));
+    if (!owner || !(liq > 0)) continue;
+    totalLiq += liq;
+    lpByOwner.set(owner, (lpByOwner.get(owner) ?? 0) + liq);
+  }
+  return {
+    ranks: [...ranks.entries()],
+    lpByOwner: [...lpByOwner.entries()],
+    holdByOwner,
+    totalLiq
+  };
+}
 var CORE_ROOMS = PROJECT_CORE_TOKENS.map((t) => ({
   program: "core",
   contract: t.contract,
@@ -21996,17 +22998,17 @@ async function loadLaunchRoomsFresh() {
       const code = flexAccount(p.id);
       const rows = await readLaunches(code, 200).catch(() => []);
       return rows.map((row) => {
-        const symbol = symbolCodeOf(pick2(row, "token_symbol", "symbol"));
-        const q = pick2(row, "quote");
+        const symbol = symbolCodeOf(pick3(row, "token_symbol", "symbol"));
+        const q = pick3(row, "quote");
         return {
           program: p.id,
           contract: code,
           symbol,
-          launched: Boolean(pick2(row, "launched")),
-          poolId: Number(pick2(row, "pure_liquid_alcor_pool_id", "pool_id") ?? 0),
+          launched: Boolean(pick3(row, "launched")),
+          poolId: Number(pick3(row, "pure_liquid_alcor_pool_id", "pool_id") ?? 0),
           quoteSymbol: parseAsset(q?.quantity ?? "")?.symbol ?? "",
           quoteContract: String(q?.contract ?? ""),
-          unlockTime: Number(pick2(row, "unlock_time") ?? 0)
+          unlockTime: Number(pick3(row, "unlock_time") ?? 0)
         };
       }).filter((item) => item.symbol);
     })
@@ -22117,17 +23119,27 @@ async function fetchMajorMcapsFresh() {
   }).sort((a, b) => a.usd - b.usd);
 }
 
-// src/services/rainBoard.ts
-init_assets();
-
-// src/services/rainDefaults.ts
-init_assets();
-
-// src/services/launchActions.ts
+// src/components/launch/draftPlan.ts
 init_assets();
 
 // src/services/tokenProton.ts
 init_assets();
+
+// src/services/listingHelper.ts
+init_assets();
+var ALCOR_UI_OWNER = "alcorexchange";
+var ALCOR_UI_REPO_NAME = "alcor-ui";
+var EOS_AIRDROPS_OWNER = "eoscafe";
+var EOS_AIRDROPS_REPO_NAME = "eos-airdrops";
+var ALCOR_UI_REPO = `https://github.com/${ALCOR_UI_OWNER}/${ALCOR_UI_REPO_NAME}`;
+var ALCOR_UI_FORK = `${ALCOR_UI_REPO}/fork`;
+var EOS_AIRDROPS_REPO = `https://github.com/${EOS_AIRDROPS_OWNER}/${EOS_AIRDROPS_REPO_NAME}`;
+var EOS_AIRDROPS_FORK = `${EOS_AIRDROPS_REPO}/fork`;
+
+// src/services/listingRepos.ts
+var TTL2 = 5 * 6e4;
+
+// src/services/tokenProton.ts
 var TOKEN_PROTON = "token.proton";
 async function fetchProtonTokenRows() {
   const rows = [];
@@ -22155,19 +23167,49 @@ async function fetchProtonTokenRows() {
 // src/services/taxRates.ts
 init_assets();
 
+// src/services/insidersClub.ts
+init_assets();
+
+// src/services/launchActions.ts
+init_assets();
+
+// src/services/insidersClub.ts
+var PRESALE_LOCK_MAX_SECS = 88 * 24 * 60 * 60;
+function clubMarkOf(row) {
+  if (!row) return null;
+  const approved = Boolean(row.approved);
+  if (!approved) return null;
+  return Number(row.locked_pos ?? 0) > 0 ? "proven" : "insider";
+}
+function clubKey(contract, symbol, account) {
+  return `${contract.toLowerCase()}:${symbol.toUpperCase()}:${account.toLowerCase()}`;
+}
+async function loadClubMarksFresh(contract, symbol) {
+  const code = contract.trim().toLowerCase();
+  const sym = symbol.trim().toUpperCase();
+  const rows = await readInsiders(code, sym, 500).catch(() => []);
+  const out = {};
+  for (const row of rows) {
+    const mark = clubMarkOf(row);
+    const account = String(row.account ?? "").toLowerCase();
+    if (!mark || !account) continue;
+    out[clubKey(code, sym, account)] = mark;
+  }
+  return out;
+}
+
+// src/services/rainBoard.ts
+init_assets();
+
+// src/services/rainDefaults.ts
+init_assets();
+
 // src/hooks/useLaunchDraft.ts
 var import_react = __toESM(require_react(), 1);
 var easy = QUOTE_PRESETS.find((q) => q.id === "easy") ?? QUOTE_PRESETS[0];
 
 // src/services/managerStore.ts
 init_assets();
-
-// src/services/rainRaw.ts
-function rainRaw(v) {
-  const n = Math.floor(Number(v));
-  if (!Number.isFinite(n) || n < 0) return 0;
-  return Math.min(n, Number.MAX_SAFE_INTEGER);
-}
 
 // src/services/managerDraft.ts
 var QUOTE_IDS = new Set(QUOTE_PRESETS.map((q) => q.id));
@@ -22193,6 +23235,14 @@ function amountToRaw(amount, precision) {
     return 0;
   }
 }
+function rawToAmount(raw, precision) {
+  const n = rainRaw(raw);
+  const p = clampPrecision(precision);
+  if (p <= 0) return String(n);
+  const pad = String(n).padStart(p + 1, "0");
+  const i = pad.slice(0, -p).replace(/^0+(?=\d)/, "") || "0";
+  return `${i}.${pad.slice(-p)}`;
+}
 function reflectionPayFloorRaw(reflectMin, precision) {
   const min = rainRaw(reflectMin);
   const p = clampPrecision(precision);
@@ -22201,7 +23251,7 @@ function reflectionPayFloorRaw(reflectMin, precision) {
 }
 
 // src/services/rainBoard.ts
-function pick3(row, ...keys) {
+function pick4(row, ...keys) {
   if (!row) return void 0;
   for (const k of keys) if (row[k] != null) return row[k];
   return void 0;
@@ -22211,11 +23261,13 @@ async function drylandFromStat(contract, symbol, extra) {
     readStat(contract, symbol).catch(() => null),
     readSettings(contract, symbol).catch(() => null)
   ]);
-  const poolAsset = parseAsset(String(pick3(stat, "reflection_pool") ?? ""));
-  const precision = poolAsset?.precision ?? QUOTE_PRESETS.find((q) => q.symbol === symbol)?.precision ?? 4;
+  const poolAsset = parseAsset(String(pick4(stat, "reflection_pool") ?? ""));
+  const angelAsset = parseAsset(String(pick4(stat, "angel_numbers_pool") ?? ""));
+  const jackAsset = parseAsset(String(pick4(stat, "jackpot_pool") ?? ""));
+  const precision = poolAsset?.precision ?? angelAsset?.precision ?? jackAsset?.precision ?? QUOTE_PRESETS.find((q) => q.symbol === symbol)?.precision ?? 4;
   const pool = poolAsset ? Number(poolAsset.amount) : 0;
   const poolRaw = poolAsset ? amountToRaw(poolAsset.amount, precision) : 0;
-  const floorRaw = reflectionPayFloorRaw(pick3(settings, "reflect_min"), precision);
+  const floorRaw = reflectionPayFloorRaw(pick4(settings, "reflect_min"), precision);
   return {
     key: `${contract}:${symbol}`,
     program: extra.program,
@@ -22226,6 +23278,10 @@ async function drylandFromStat(contract, symbol, extra) {
     poolRaw,
     floorRaw,
     usd: 0,
+    px: 0,
+    angel: angelAsset ? Number(angelAsset.amount) : 0,
+    jackpot: jackAsset ? Number(jackAsset.amount) : 0,
+    draw: 0,
     rainAction: extra.rainAction
   };
 }
@@ -22239,17 +23295,29 @@ function sortDrylandGroup(rows) {
 }
 async function loadDrylandsFresh() {
   const core = await Promise.all(
-    PROJECT_CORE_TOKENS.map((t) => drylandFromStat(t.contract, t.symbol, { program: null, rainAction: t.rainAction }))
+    PROJECT_CORE_TOKENS.map(
+      (t) => drylandFromStat(t.contract, t.symbol, { program: t.program, rainAction: t.rainAction })
+    )
   );
   const groups = await Promise.all(
     FLEX_PROGRAMS.map(async (p) => {
       const code = flexAccount(p.id);
       const launches = await readLaunches(code, 200).catch(() => []);
-      const items = launches.filter((row) => Boolean(pick3(row, "launched"))).map((row) => ({ code, program: p.id, symbol: symbolCodeOf(pick3(row, "token_symbol", "symbol")) })).filter((item) => item.symbol);
+      const items = launches.filter((row) => Boolean(pick4(row, "launched"))).map((row) => ({ code, program: p.id, symbol: symbolCodeOf(pick4(row, "token_symbol", "symbol")) })).filter((item) => item.symbol);
       return Promise.all(
         items.map(async ({ code: code2, program, symbol }) => {
           const row = await drylandFromStat(code2, symbol, { program });
-          if (!row || !(row.pool > 0)) return null;
+          if (!row) return null;
+          if (program === "flexforex") {
+            const draw = await readDraw(code2, symbol).catch(() => null);
+            if (draw) {
+              row.draw = draw.kind;
+              const human = Number(rawToAmount(draw.pot, row.precision));
+              if (draw.kind === 1) row.angel = human;
+              else row.jackpot = human;
+            }
+          }
+          if (!(row.pool > 0 || row.angel > 0 || row.jackpot > 0)) return null;
           return row;
         })
       );
@@ -22261,13 +23329,17 @@ async function loadDrylandsFresh() {
   await Promise.all(
     rows.map(async (row) => {
       const usdPrice = await fetchAlcorUsdPrice(row.contract, row.symbol).catch(() => 0);
-      row.usd = usdPrice > 0 ? row.pool * usdPrice : 0;
+      row.px = usdPrice > 0 ? usdPrice : 0;
+      row.usd = row.px * row.pool;
     })
   );
   const ready = sortDrylandGroup(rows.filter((r) => r.poolRaw >= r.floorRaw));
   const below = sortDrylandGroup(rows.filter((r) => r.poolRaw < r.floorRaw));
   return [...ready, ...below];
 }
+
+// src/services/tokenBook.ts
+init_assets();
 
 // src/services/tokenSnapshot.ts
 async function loadTokenPublicFresh(contract, symbol) {
@@ -22281,6 +23353,175 @@ async function loadTokenPublicFresh(contract, symbol) {
     readPresale(code, sym).catch(() => null)
   ]);
   return { launch, stat, settings, pools, presale };
+}
+
+// src/services/tokenCensus.ts
+init_assets();
+var SPOT = "alcor";
+function pick5(row, ...keys) {
+  if (!row) return void 0;
+  for (const k of keys) if (row[k] != null) return row[k];
+  return void 0;
+}
+function asBig(v) {
+  const s = String(v ?? "").trim();
+  if (!/^-?\d+$/.test(s)) return 0n;
+  try {
+    return BigInt(s);
+  } catch {
+    return 0n;
+  }
+}
+async function loadHeadcounts(contract, symbol) {
+  const [stat, insiders, flexers] = await Promise.all([
+    readStat(contract, symbol).catch(() => null),
+    readInsiders(contract, symbol, 500).catch(() => []),
+    readFlexers(contract, symbol, 500).catch(() => [])
+  ]);
+  const counted = Number(pick5(stat, "flexer_count"));
+  const holders = Number.isFinite(counted) && counted > 0 ? counted : flexers.length;
+  const insidersN = insiders.filter((row) => pick5(row, "approved") !== false && pick5(row, "approved") !== 0).length;
+  return { holders, insiders: insidersN || insiders.length };
+}
+async function loadSpotTokens(contract, symbol) {
+  try {
+    const { rows } = await readAccounts(contract, SPOT, symbol);
+    return assetAmountNumber(String(pick5(rows[0], "balance") ?? "0"));
+  } catch {
+    return 0;
+  }
+}
+async function balanceOf(contract, owner, symbol) {
+  try {
+    const { rows } = await readAccounts(contract, owner, symbol);
+    return assetAmountNumber(String(pick5(rows[0], "balance") ?? "0"));
+  } catch {
+    return 0;
+  }
+}
+async function loadInsiderBooks(contract, symbol, pools) {
+  const [insiderRows, flexers] = await Promise.all([
+    readInsiders(contract, symbol, 500).catch(() => []),
+    readFlexers(contract, symbol, 500).catch(() => [])
+  ]);
+  const names = insiderRows.map((row) => String(pick5(row, "account") ?? "")).filter(Boolean);
+  const books = pools.filter((pool) => pool.id > 0).slice(0, 12);
+  const positions = await Promise.all(
+    books.map(async (pool) => {
+      const rows = await readPositions(pool.id).catch(() => []);
+      let total = 0n;
+      const owned = [];
+      for (const row of rows) {
+        const liq = asBig(pick5(row, "liquidity"));
+        if (liq <= 0n) continue;
+        total += liq;
+        owned.push({ owner: String(pick5(row, "owner") ?? ""), liq });
+      }
+      return { pool, total, owned };
+    })
+  );
+  const byOwner = /* @__PURE__ */ new Map();
+  for (const group of positions) {
+    if (group.total <= 0n || !(group.pool.tokenQty > 0)) continue;
+    const perOwner = /* @__PURE__ */ new Map();
+    for (const row of group.owned) {
+      if (!row.owner) continue;
+      perOwner.set(row.owner, (perOwner.get(row.owner) ?? 0n) + row.liq);
+    }
+    for (const [owner, liq] of perOwner) {
+      const tokens = Number(liq) / Number(group.total) * group.pool.tokenQty;
+      if (!(tokens > 0)) continue;
+      const list = byOwner.get(owner) ?? [];
+      list.push({
+        id: group.pool.id,
+        quote: group.pool.quoteSymbol || "quote",
+        tokens,
+        href: `https://alcor.exchange/v/xpr/analytics/pools/${group.pool.id}`
+      });
+      byOwner.set(owner, list);
+    }
+  }
+  const holdings = await Promise.all(names.map((account) => balanceOf(contract, account, symbol)));
+  const insiders = names.map((account, i) => {
+    const poolsFor = (byOwner.get(account) ?? []).sort((a, b) => b.tokens - a.tokens);
+    const liquidity = poolsFor.reduce((sum, pool) => sum + pool.tokens, 0);
+    return { account, holdings: holdings[i] ?? 0, liquidity, pools: poolsFor.slice(0, 10) };
+  });
+  insiders.sort((a, b) => b.holdings + b.liquidity - (a.holdings + a.liquidity) || a.account.localeCompare(b.account));
+  const skip = /* @__PURE__ */ new Set([SPOT, "swap.alcor", contract.toLowerCase()]);
+  const wallets = flexers.map((row) => ({
+    account: String(pick5(row, "owner") ?? ""),
+    tokens: assetAmountNumber(String(pick5(row, "balance") ?? "0"))
+  })).filter((row) => row.account && row.tokens > 0 && !skip.has(row.account.toLowerCase())).sort((a, b) => b.tokens - a.tokens).slice(0, 24);
+  return { insiders, wallets };
+}
+
+// src/services/tokenBook.ts
+function pick6(row, ...keys) {
+  if (!row) return void 0;
+  for (const k of keys) if (row[k] != null) return row[k];
+  return void 0;
+}
+function bookArgsFromPublic(contract, symbol, pub) {
+  const quote = pick6(pub.launch, "quote");
+  const parsed = parseAsset(quote?.quantity ?? "");
+  const supply = String(pick6(pub.stat, "supply") ?? "");
+  const supplyAmt = assetAmountNumber(supply);
+  const maxSupply = assetAmountNumber(String(pick6(pub.stat, "max_supply") ?? "")) || supplyAmt;
+  return {
+    contract: contract.trim().toLowerCase(),
+    symbol: symbol.trim().toUpperCase(),
+    quoteContract: String(quote?.contract ?? ""),
+    quoteSymbol: parsed?.symbol ?? "",
+    poolId: Number(pick6(pub.launch, "pure_liquid_alcor_pool_id", "pool_id") ?? 0),
+    positionId: Number(pick6(pub.launch, "position_id") ?? 0),
+    tickLower: Number(pick6(pub.launch, "tick_lower") ?? 0),
+    tickUpper: Number(pick6(pub.launch, "tick_upper") ?? 0),
+    sqrtStart: String(pick6(pub.launch, "sqrt_price_x64") ?? "0"),
+    maxSupply,
+    tokenPrecision: parseAsset(supply)?.precision ?? 4
+  };
+}
+async function loadTokenBookFresh(args) {
+  const counts = loadHeadcounts(args.contract, args.symbol).catch(() => null);
+  const spot = loadSpotTokens(args.contract, args.symbol).catch(() => 0);
+  let view = null;
+  let error = "";
+  let books = [];
+  let wallets = [];
+  if (coreLiquidOf(args.contract, args.symbol)) {
+    try {
+      view = await loadCoreSanity(args);
+      const insider = await loadInsiderBooks(args.contract, args.symbol, view.poolBook);
+      books = insider.insiders;
+      wallets = insider.wallets;
+    } catch (err2) {
+      error = err2 instanceof Error ? err2.message : "Could not read the backing pools.";
+    }
+  } else if (args.poolId > 0) {
+    try {
+      view = await loadPoolSanity(args);
+      const insider = await loadInsiderBooks(args.contract, args.symbol, view.poolBook);
+      books = insider.insiders;
+      wallets = insider.wallets;
+    } catch (err2) {
+      error = err2 instanceof Error ? err2.message : "Could not read the locked pool.";
+    }
+  }
+  const head = await counts;
+  return {
+    view,
+    error,
+    holders: head ? head.holders : null,
+    insiders: head ? head.insiders : null,
+    spotTokens: await spot,
+    books,
+    wallets
+  };
+}
+async function loadTokenBookForCache(contract, symbol) {
+  const pub = await loadTokenPublicFresh(contract, symbol);
+  return loadTokenBookFresh(bookArgsFromPublic(contract, symbol, pub));
 }
 
 // src/entry/cacheRefresh.ts
@@ -22298,6 +23539,18 @@ async function refreshCacheKey(raw) {
   if (key.startsWith("token:")) {
     const parts = key.split(":");
     return loadTokenPublicFresh(parts[1] || "", parts[2] || "");
+  }
+  if (key.startsWith("book:")) {
+    const parts = key.split(":");
+    return loadTokenBookForCache(parts[1] || "", parts[2] || "");
+  }
+  if (key.startsWith("marks:")) {
+    const parts = key.split(":");
+    return loadClubMarksFresh(parts[1] || "", parts[2] || "");
+  }
+  if (key.startsWith("metrics:")) {
+    const parts = key.split(":");
+    return loadTokenMetricsFresh(parts[1] || "", parts[2] || "", Number(parts[3] || 0));
   }
   throw new Error("Unknown cache key.");
 }

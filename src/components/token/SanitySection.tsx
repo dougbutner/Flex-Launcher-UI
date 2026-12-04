@@ -389,7 +389,7 @@ export function SanitySection(props: Props) {
     hardBackingUsd: bare ? null : (view?.hardBackingUsd ?? null),
   });
   const pureExplain = many
-    ? "Dollars of XUSDT, XUSDC, XMD, XPYUSD, and XPAX in the backing pools."
+    ? "Dollars of XUSDT, XUSDC, XMD, XPYUSD, XPAX, and wrapped USDC and USDT in the backing pools."
     : sole
       ? `Dollars of ${sole} in the backing pools.`
       : `Quote in the day-one locked position times the Alcor USD price of ${quote}.`;
@@ -486,7 +486,7 @@ export function SanitySection(props: Props) {
       ) : view && mid && lockedQuote && lockedTokens && tradable && onAlcor && satellite && floatQty ? (
         <>
           <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border border-border px-3 py-3 sm:grid-cols-4">
-            <Stat label="Volume 24h" value={usd(view.volumeUsd24).display} title={usd(view.volumeUsd24).full} explain="Sum of Alcor volumeUSD24 on every swap pool that lists this token." />
+            <Stat label="Volume 24h" value={usd(view.volumeUsd24).display} title={usd(view.volumeUsd24).full} explain="Alcor's 24h swap volume: the amount of this token traded in each pool, times its dollar price." />
             <Stat label="Vol / in hands" value={multiple(view.volOverTradable)} explain="That 24h volume divided by the dollar print of supply outside the locked position (Alcor price times max supply minus locked tokens)." />
             <Stat label="Insiders" value={insiders == null ? "-" : String(insiders)} explain="Count of approved rows on the insiders table for this symbol. If none are approved, the row count." />
             <Stat label="Holders" value={holders == null ? "-" : String(holders)} explain="stat.flexer_count when the contract stores it and it is above zero. Otherwise the number of flexers rows read for this symbol." />
@@ -712,7 +712,7 @@ export function SanitySection(props: Props) {
             )}
             <Stat label="Pool TVL" value={usd(view.poolTvlUsd).display} title={usd(view.poolTvlUsd).full} explain="Alcor tvlUSD on the launch pool. If that is missing, token quantity times token USD plus quote quantity times quote USD." />
             {bare ? null : (
-            <Stat label="Vol / backing" value={multiple(view.volOverBacking)} explain="Sum of Alcor volumeUSD24 on this token's pools, divided by pure liquid backing." />
+            <Stat label="Vol / backing" value={multiple(view.volOverBacking)} explain="Alcor's 24h swap volume for this token, divided by pure liquid backing." />
             )}
           </div>
 

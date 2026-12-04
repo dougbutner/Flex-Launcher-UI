@@ -4,12 +4,13 @@ import { Field, StatusIcon, TxLink } from "@/components/launch/ui";
 import { AirdropPanel } from "@/components/manager/AirdropPanel";
 import { HolderTaxPanel } from "@/components/manager/HolderTaxPanel";
 import { ManagerPresale } from "@/components/manager/ManagerPresale";
+import { PoolLauncher, type PoolToken } from "@/components/manager/PoolLauncher";
 import { WinnerTextLink } from "@/components/winners/WinnerTextLink";
 import { RainDefaultsFields } from "@/components/launch/RainDefaultsFields";
 import { TaxBucketsForm } from "@/components/launch/TaxBucketsForm";
 import { TokenIcon } from "@/components/TokenIcon";
 import { TokenListingCard } from "@/components/token/TokenListingCard";
-import { flexMeta, hasAngelChannels } from "@/config/launch";
+import { flexMeta, hasAngelChannels, isFlexContractActor } from "@/config/launch";
 import { useWallet } from "@/hooks/useWallet";
 import { MANAGER_RESUME_KEY, writeLaunchDraft } from "@/hooks/useLaunchDraft";
 import { listIssuerTokens } from "@/services/issuerTokens";
@@ -67,7 +68,7 @@ export default function Manager() {
   const [rainSaving, setRainSaving] = useState(false);
   const [rainSaveMsg, setRainSaveMsg] = useState("");
   const [dist, setDist] = useState({ winners: "0", minHold: "0", cooldown: "0", keeperMin: "0", reflectMin: "0" });
-  const [tool, setTool] = useState<"meta" | "tax" | "airdrop" | "presale">("meta");
+  const [tool, setTool] = useState<"meta" | "tax" | "airdrop" | "presale" | "pools">("meta");
 
   const load = useCallback(async () => {
     if (!actor) return;
@@ -417,6 +418,30 @@ export default function Manager() {
     () => (views ?? []).map((v) => ({ contract: v.token.contract, symbol: v.token.symbol, precision: v.token.precision })),
     [views]
   );
+  const poolTokens = useMemo(() => {
+    if (!actor) return [] as PoolToken[];
+    return (views ?? []).flatMap((v) => {
+      const issuer = (v.chain?.issuer || v.token.issuer || "").toLowerCase();
+      if (issuer !== actor && v.token.contract !== actor) return [];
+      if (!v.token.symbol || !v.token.precision) return [];
+      const row: PoolToken = {
+        contract: v.token.contract,
+        symbol: v.token.symbol,
+        precision: v.token.precision,
+        issuer: issuer || actor,
+        launched: Boolean(v.chain?.launched),
+      };
+      return [row];
+    });
+  }, [views, actor]);
+  const poolsOn = Boolean(actor && (isFlexContractActor(actor) || poolTokens.length > 0));
+  const poolsTitle = poolsOn
+    ? undefined
+    : !actor
+      ? "Connect the token issuer or the token contract."
+      : views == null
+        ? "Checking this account."
+        : "Opens for the token issuer or the token contract.";
 
   const checking = Boolean(isLoggedIn && actor && views == null);
   const started = Boolean(isLoggedIn && actor && views != null && managerHasStarted(views));
@@ -430,6 +455,7 @@ export default function Manager() {
         <WinnerTextLink label="Adjust Tax" active={started && tool === "tax"} disabled={!started} title={toolTitle} onClick={() => setTool("tax")} />
         <WinnerTextLink label="Airdrop" active={tool === "airdrop"} onClick={() => setTool("airdrop")} />
         <WinnerTextLink label="Presale" active={started && tool === "presale"} disabled={!started} title={toolTitle} onClick={() => setTool("presale")} />
+        <WinnerTextLink label="Pools" active={poolsOn && tool === "pools"} disabled={!poolsOn} title={poolsTitle} onClick={() => setTool("pools")} />
       </div>
 
       {tool === "airdrop" ? (
@@ -450,7 +476,7 @@ export default function Manager() {
       ) : !isLoggedIn || !actor ? (
         <>
           <p className="mt-2 text-sm text-muted-foreground">
-            Connect the issuer account that already signed create. Metadata, tax, and presale stay inactive until that account has a token.
+            Connect the issuer account that already signed create. Metadata, tax, and presale stay inactive until that account has a token. Pools opens for that issuer, or for the token contract.
           </p>
           <button type="button" className="btn btn-primary mt-6" onClick={() => void addWebAuthWallet()}>
             Connect Wallet
@@ -469,7 +495,13 @@ export default function Manager() {
 
       {error ? <p className="mt-2 text-sm text-destructive">{error}</p> : null}
 
-      {views == null ? (
+      {tool === "pools" ? (
+        poolsOn ? (
+          <PoolLauncher actor={actor} tokens={poolTokens} focus={selected} transact={transact} />
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">Opens for the token issuer or the token contract.</p>
+        )
+      ) : views == null ? (
         <ManagerSkeleton />
       ) : !started ? (
         <div className="card mt-2 p-6">

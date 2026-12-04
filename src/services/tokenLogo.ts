@@ -46,16 +46,24 @@ export function validImageUrl(value: string) {
 export function imageSrc(value: string): string {
   const raw = value.trim();
   if (!raw) return "";
-  if (raw.startsWith("/") && !raw.startsWith("//")) return raw;
-  try {
-    const u = new URL(raw);
-    if (u.protocol !== "http:" && u.protocol !== "https:") return "";
-    const host = u.hostname.toLowerCase();
-    if (host === "localhost" || host === "127.0.0.1" || host === "::1") {
-      return u.pathname.startsWith("/tokens/") ? `${u.pathname}${u.search}` : "";
+  let path = "";
+  if (raw.startsWith("/") && !raw.startsWith("//")) path = raw;
+  else {
+    try {
+      const u = new URL(raw);
+      if (u.protocol !== "http:" && u.protocol !== "https:") return "";
+      const host = u.hostname.toLowerCase();
+      if (host === "localhost" || host === "127.0.0.1" || host === "::1") {
+        if (!u.pathname.startsWith("/tokens/")) return "";
+        path = `${u.pathname}${u.search}`;
+      } else return raw;
+    } catch {
+      return "";
     }
-    return raw;
-  } catch {
-    return "";
   }
+  const file = path.slice(path.lastIndexOf("/") + 1);
+  if (file === "XXRP.png" || file.startsWith("XXRP.png?")) return "/tokens/xtokenpng/512holoxtokens/XXRP.png";
+  const big = "/tokens/holoxtokens/";
+  if (path.startsWith(big)) return `/tokens/xtokens/${path.slice(big.length)}`;
+  return path;
 }

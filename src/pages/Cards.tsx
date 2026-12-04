@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { TxLink } from "@/components/launch/ui";
 import { drawHoloCard, type CardArt } from "@/components/cards/drawHoloCard";
+import { Pulse } from "@/components/ui/Pulse";
 import {
   CARD_DEFAULTS,
   CARD_H,
   CARD_LAYERS_ON,
   CARD_PATTERNS,
   CARD_RANKS,
-  CARD_TOKENS,
   CARD_W,
   FOILS,
   HOLO_COLLECTION,
@@ -23,10 +23,13 @@ import {
   type FoilId,
   type PatternId,
 } from "@/config/holoCards";
+import { FLEX_PROGRAMS, flexAccount } from "@/config/launch";
 import { HOLO_ISSUER } from "@/config/holoLaunch";
 import { useWallet } from "@/hooks/useWallet";
-import { validAccount } from "@/services/assets";
+import { parseAsset, validAccount } from "@/services/assets";
+import { readAccounts, readLaunches } from "@/services/flexTables";
 import { pinLogoFile } from "@/services/ipfsPin";
+import { symbolCodeOf } from "@/services/preflight";
 import { getTableRows } from "@/services/rpc";
 import { hintForError, txErrorMessage, txIdFromResult } from "@/services/txParse";
 
@@ -65,7 +68,8 @@ function clamp(n: number, min: number, max: number, fallback: number) {
 function loadSettings(): CardSettings {
   try {
     const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || "") as Partial<CardSettings>;
-    const symbol = CARD_TOKENS.includes(raw.symbol as CardSettings["symbol"]) ? raw.symbol! : CARD_DEFAULTS.symbol;
+    const rawSymbol = String(raw.symbol || "");
+    const symbol = /^[A-Z]{1,7}$/.test(rawSymbol) ? rawSymbol : CARD_DEFAULTS.symbol;
     const foil = FOILS.some((f) => f.id === raw.foil) ? (raw.foil as FoilId) : CARD_DEFAULTS.foil;
     const rank = CARD_RANKS.includes(raw.rank as (typeof CARD_RANKS)[number]) ? raw.rank! : CARD_DEFAULTS.rank;
     const pattern = CARD_PATTERNS.some((p) => p.id === raw.pattern) ? (raw.pattern as PatternId) : CARD_DEFAULTS.pattern;
@@ -86,13 +90,18 @@ function loadSettings(): CardSettings {
   }
 }
 
-function Chip(props: { on: boolean; label: string; onClick: () => void }) {
+function Chip(props: { on: boolean; label: string; onClick: () => void; disabled?: boolean }) {
   return (
     <button
       type="button"
+      disabled={props.disabled}
       onClick={props.onClick}
       className={`border px-2.5 py-1 text-xs font-semibold ${
-        props.on ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground hover:text-foreground"
+        props.disabled
+          ? "cursor-not-allowed border-border text-muted-foreground opacity-40"
+          : props.on
+            ? "border-primary bg-primary/15 text-primary"
+            : "border-border text-muted-foreground hover:text-foreground"
       }`}
     >
       {props.label}
@@ -111,16 +120,74 @@ export default function Cards() {
   const [minting, setMinting] = useState(false);
   const [mintErr, setMintErr] = useState("");
   const [mintTx, setMintTx] = useState("");
+  const [tokens, setTokens] = useState<{ contract: string; symbol: string }[] | null>(null);
+  const [held, setHeld] = useState<Set<string>>(() => new Set());
+  const [pick, setPick] = useState("");
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const issuer = actor?.toLowerCase() === HOLO_ISSUER;
   const printed = usesPrintedFace(spec) && printOk;
   const face = printSrc(spec);
   const copy = useMemo(() => cardCopy(spec), [spec]);
+  const canMint = Boolean(actor && pick && held.has(pick));
 
   useEffect(() => {
     localStorage.setItem(SAVE_KEY, JSON.stringify(spec));
   }, [spec]);
+
+  useEffect(() => {
+    if (actor && owner === HOLO_ISSUER) setOwner(actor);
+  }, [actor, owner]);
+
+  useEffect(() => {
+    let live = true;
+    void Promise.all(
+      FLEX_PROGRAMS.map(async (p) => {
+        const code = flexAccount(p.id);
+        const [launches, accounts] = await Promise.all([
+          readLaunches(code, 1000).catch(() => [] as Record<string, unknown>[]),
+          actor
+            ? readAccounts(code, actor).catch(() => ({ rows: [] as Record<string, unknown>[] }))
+            : Promise.resolve({ rows: [] as Record<string, unknown>[] }),
+        ]);
+        return { code, launches, rows: accounts.rows };
+      }),
+    ).then((groups) => {
+      if (!live) return;
+      const have = new Set<string>();
+      const list: { contract: string; symbol: string }[] = [];
+      const seen = new Set<string>();
+      for (const group of groups) {
+        for (const row of group.rows) {
+          const bal = parseAsset(row.balance);
+          if (bal && Number(bal.amount) > 0) have.add(`${group.code}:${bal.symbol}`);
+        }
+        for (const row of group.launches) {
+          const symbol = symbolCodeOf(row.token_symbol ?? row.symbol);
+          const key = `${group.code}:${symbol}`;
+          if (!symbol || seen.has(key)) continue;
+          seen.add(key);
+          list.push({ contract: group.code, symbol });
+        }
+      }
+      list.sort(
+        (a, b) =>
+          Number(have.has(`${b.contract}:${b.symbol}`)) - Number(have.has(`${a.contract}:${a.symbol}`)) ||
+          a.symbol.localeCompare(b.symbol) ||
+          a.contract.localeCompare(b.contract),
+      );
+      setTokens(list);
+      setHeld(have);
+    });
+    return () => {
+      live = false;
+    };
+  }, [actor]);
+
+  useEffect(() => {
+    if (!tokens) return;
+    const match = tokens.find((t) => t.symbol === spec.symbol && held.has(`${t.contract}:${t.symbol}`));
+    setPick(match ? `${match.contract}:${match.symbol}` : "");
+  }, [tokens, held, spec.symbol]);
 
   useEffect(() => {
     let live = true;
@@ -154,7 +221,7 @@ export default function Cards() {
   };
 
   const mint = async () => {
-    if (!issuer || !actor) return;
+    if (!actor || !pick || !held.has(pick)) return;
     const to = owner.trim().toLowerCase();
     if (!validAccount(to)) {
       setMintErr("Enter the account that should receive the card.");
@@ -285,11 +352,33 @@ export default function Cards() {
         <div className="space-y-5">
           <section>
             <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Token</h2>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {CARD_TOKENS.map((symbol) => (
-                <Chip key={symbol} label={symbol} on={spec.symbol === symbol} onClick={() => patch({ symbol })} />
-              ))}
-            </div>
+            {tokens === null ? (
+              <div className="mt-2 flex flex-wrap gap-1.5" aria-busy="true">
+                {Array.from({ length: 8 }, (_, i) => (
+                  <Pulse key={i} className="h-7 w-16" />
+                ))}
+              </div>
+            ) : tokens.length === 0 ? (
+              <p className="mt-2 text-xs text-muted-foreground">No tokens yet.</p>
+            ) : (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {tokens.map((token) => {
+                  const key = `${token.contract}:${token.symbol}`;
+                  return (
+                    <Chip
+                      key={key}
+                      label={token.symbol}
+                      disabled={!held.has(key)}
+                      on={pick === key}
+                      onClick={() => {
+                        setPick(key);
+                        patch({ symbol: token.symbol });
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            )}
           </section>
           <section>
             <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Foil</h2>
@@ -342,19 +431,27 @@ export default function Cards() {
               <Fact label="Edition" value={String(foilOf(spec.foil).edition)} />
               <Fact label="Suit" value={foilOf(spec.foil).suitName} />
             </dl>
-            {issuer ? (
-              <div className="mt-4 space-y-2">
+            <div className="mt-4 space-y-2">
+              {canMint ? (
                 <label className="block text-xs text-muted-foreground">
                   Send the card to
                   <input className="input mt-1 h-9 font-mono text-sm" value={owner} onChange={(e) => setOwner(e.target.value)} />
                 </label>
-                <button type="button" className="btn btn-primary btn-sm w-full" disabled={minting} onClick={() => void mint()}>
-                  {minting ? "Minting…" : "Mint this card"}
-                </button>
-              </div>
-            ) : (
-              <p className="mt-4 text-xs text-muted-foreground">The issuer mints these cards.</p>
-            )}
+              ) : null}
+              <button
+                type="button"
+                className="btn btn-primary btn-sm w-full disabled:cursor-not-allowed disabled:opacity-40"
+                disabled={minting || !canMint}
+                onClick={() => void mint()}
+              >
+                {minting ? "Minting…" : "Mint this card"}
+              </button>
+              {!actor ? (
+                <p className="text-xs text-muted-foreground">Connect to mint this card.</p>
+              ) : tokens && !canMint ? (
+                <p className="text-xs text-muted-foreground">Hold this token to mint a card.</p>
+              ) : null}
+            </div>
             {mintErr ? <p className="mt-2 text-xs text-destructive">{mintErr}</p> : null}
             {mintTx && mintTx !== "ok" ? (
               <p className="mt-2 text-xs">

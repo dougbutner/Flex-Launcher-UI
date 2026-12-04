@@ -1,4 +1,5 @@
 import { EASY_SYMBOL, FLEX_PROGRAMS, MON3Y, PROJECT_CORE_TOKENS, alcorTokenId, flexAccount } from "@/config/launch";
+import { loadVolumeBook } from "@/services/alcorMarket";
 import { loadBoardTokens } from "@/services/leaderboardStore";
 import { readLaunches } from "@/services/flexTables";
 import { symbolCodeOf } from "@/services/preflight";
@@ -49,6 +50,57 @@ async function tokenPools(symbol: string, contract: string): Promise<Map<number,
 
 /** EASY on its own, and every other flex token. One missed token does not wipe the rest. */
 export async function loadHomeVolumes(paint: (kind: "easy" | "flex", row: VolumeRead) => void): Promise<void> {
+  try {
+    await paintVolumesFromBook(paint);
+    return;
+  } catch {
+    await paintVolumesFromPools(paint);
+  }
+}
+
+/** Alcor's published 24h swap volume. Includes both sides of every pool, so XPR 4512 and METAL 5926 are in EASY. */
+async function paintVolumesFromBook(paint: (kind: "easy" | "flex", row: VolumeRead) => void): Promise<void> {
+  const [book, groups] = await Promise.all([
+    loadVolumeBook(),
+    Promise.all(
+      FLEX_PROGRAMS.map(async (p) => {
+        const code = flexAccount(p.id);
+        try {
+          return { code, rows: await readLaunches(code, 1000) };
+        } catch {
+          return { code, rows: null as Record<string, unknown>[] | null };
+        }
+      })
+    ),
+  ]);
+  paint("easy", { usd: book.get(alcorTokenId(EASY_SYMBOL, MON3Y))?.swap ?? 0, partial: false });
+  const queued = new Set<string>([`${MON3Y}:${EASY_SYMBOL}`]);
+  let usd = 0;
+  let failed = 0;
+  const take = (symbol: string, contract: string, launched: boolean, poolId: number) => {
+    const key = `${contract}:${symbol}`;
+    if (queued.has(key)) return;
+    queued.add(key);
+    const hit = book.get(alcorTokenId(symbol, contract));
+    if (!launched && !(poolId > 0) && !(hit?.pools ?? 0)) return;
+    usd += hit?.swap ?? 0;
+  };
+  for (const t of PROJECT_CORE_TOKENS) take(t.symbol, t.contract, true, 1);
+  for (const group of groups) {
+    if (!group.rows) {
+      failed += 1;
+      continue;
+    }
+    for (const row of group.rows) {
+      const symbol = symbolCodeOf(row.token_symbol ?? row.symbol);
+      if (!symbol) continue;
+      take(symbol, group.code, Boolean(row.launched), Number(row.pure_liquid_alcor_pool_id ?? 0));
+    }
+  }
+  paint("flex", { usd, partial: failed > 0 });
+}
+
+async function paintVolumesFromPools(paint: (kind: "easy" | "flex", row: VolumeRead) => void): Promise<void> {
   const easy = tokenPools(EASY_SYMBOL, MON3Y).then((pools) => {
     if (!pools) {
       paint("easy", { usd: null, partial: false });

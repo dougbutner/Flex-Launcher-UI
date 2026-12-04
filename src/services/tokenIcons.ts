@@ -129,6 +129,7 @@ export function tokenIconPlaces(contract: string | undefined, symbol: string, fa
   const add = (url?: string) => {
     if (url && !places.includes(url)) places.push(url);
   };
+  if (symbol.trim().toUpperCase() === "XXRP") add("/tokens/xtokenpng/512holoxtokens/XXRP.png");
   add(localTokenIconSrc(contract, symbol));
   add(localLogoSrc(contract, symbol, remote));
   if (id && cid && remote) add(flexApi(`/api/logo/${id.acct}/${id.code}-${cid}`, `url=${encodeURIComponent(remote)}`));
