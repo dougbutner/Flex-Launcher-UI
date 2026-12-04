@@ -233,7 +233,7 @@ export function BandSquare({ parts }: { parts: readonly ShapePart[] }) {
     <figure className="bg-[#0d0d0d] px-3 py-3">
       <FigureTitle
         label="Supply bands"
-        explain="Token amounts: locked position from its liquidity, community LP as swap.alcor minus that position, spot as the alcor account balance, wallets as the rest of wallet float."
+        explain="Locked backing, community pools, the spot book, and wallets."
       />
       <svg viewBox="0 0 240 132" className="mt-2 block w-full" role="img" aria-label="Supply split into bands">
         {bands.map((band) => (
@@ -272,7 +272,7 @@ export function LoyaltyDisk({ ratio }: { ratio: number | null }) {
     <figure className="bg-[#0d0d0d] px-3 py-3" aria-label={`LP loyalty ${shareLabel(ratio)}`}>
       <FigureTitle
         label="LP loyalty"
-        explain="Satellite pooled tokens divided by satellite pooled plus wallet float. Satellite is the swap.alcor balance minus the locked position. Wallet float is max supply minus swap.alcor."
+        explain="Community pool tokens divided by community pool tokens plus tokens held in wallets."
       />
       <svg viewBox="0 0 240 168" className="mt-2 block w-full" role="img">
         <circle cx={cx} cy={cy} r={r} fill="#14532d" />

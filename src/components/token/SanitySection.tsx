@@ -652,7 +652,7 @@ export function SanitySection(props: Props) {
               label="Satellite pooled"
               value={satellite.display}
               title={satellite.full}
-              explain="swap.alcor balance minus tokens still in the day-one locked position."
+              explain="Tokens in pools outside the locked backing."
             />
             <Stat
               label="Wallet float"
@@ -746,7 +746,7 @@ export function SanitySection(props: Props) {
               label="Community LP"
               value={satellite.display}
               title={satellite.full}
-              body="swap.alcor balance of this token minus the amount still in the day-one locked position."
+              body="Tokens in pools outside the locked backing."
             />
             <Reading
               label="Backing community LP"
@@ -797,7 +797,7 @@ export function SanitySection(props: Props) {
             <Reading
               label="LP loyalty"
               value={share(view.lpLoyalty)}
-              body="Satellite pooled tokens divided by satellite pooled plus wallet float. Satellite is swap.alcor minus the locked position."
+              body="Community pool tokens divided by community pool tokens plus tokens held in wallets."
             />
           </ul>
         </>

@@ -12,6 +12,8 @@ import { fetchAlcorUsdPrice } from "@/services/xtokenCatalog";
  * Fully redeeming = locked quote / tradable supply.
  * Tradable supply = max supply - tokens still in that position.
  * Wallet float = max supply - token balance on swap.alcor.
+ * EASY community LP is pool reserves minus the backing positions.
+ * The swap.alcor balance is sometimes reduced under those reserves.
  */
 
 export type SanityView = {
@@ -726,8 +728,19 @@ export async function loadCoreSanity(args: {
     args.maxSupply -
       held.reduce((sum, row) => sum + assetAmountNumber(String(pick(row.rows[0], "balance") ?? "0")), 0)
   );
+  const satelliteTokens =
+    args.symbol.toUpperCase() === "EASY" &&
+    summed.marks.length > 0 &&
+    summed.marks.every((row) => poolBook.some((pool) => pool.id === row.poolId))
+      ? dust(poolBook.reduce((sum, row) => sum + row.tokenQty, 0) - view.lockedTokens, args.maxSupply)
+      : view.satelliteTokens;
   return {
     ...view,
+    satelliteTokens,
+    lpLoyalty:
+      view.walletFloat >= 0 && satelliteTokens >= 0
+        ? posDiv(satelliteTokens, satelliteTokens + view.walletFloat)
+        : null,
     fullPrintUsd: view.midUsd != null ? view.midUsd * printSupply : null,
     backingOverFull: posDiv(view.lockedQuote, view.midQuote > 0 ? view.midQuote * printSupply : 0),
     hardBackingUsd: spec.bare ? null : view.hardBackingUsd,
