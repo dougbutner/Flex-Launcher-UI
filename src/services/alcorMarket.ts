@@ -362,13 +362,14 @@ export async function loadAlcorMarketFresh(args: {
   supply: number;
 }): Promise<AlcorMarketView | null> {
   if (!(args.poolId > 0)) return null;
-  const [poolRes, swapsRes, usdPrice, quoteUsd] = await Promise.all([
+  const [poolRes, swapsRes, usdPrice, quoteUsd, listed] = await Promise.all([
     fetch(`${ALCOR_POOL}/${args.poolId}`, { signal: AbortSignal.timeout(10_000) }),
     fetch(`${ALCOR_POOL}/${args.poolId}/swaps?limit=500`, { signal: AbortSignal.timeout(12_000) }),
     fetchAlcorUsdPrice(args.tokenContract, args.tokenSymbol).catch(() => 0),
     args.quoteContract
       ? fetchAlcorUsdPrice(args.quoteContract, args.quoteSymbol).catch(() => 0)
       : Promise.resolve(0),
+    fetchSwapPoolsForToken(args.tokenSymbol, args.tokenContract).catch(() => [] as AlcorPoolRow[]),
   ]);
   if (!poolRes.ok) return null;
   const pool = (await poolRes.json()) as AlcorPoolRow;
@@ -379,13 +380,22 @@ export async function loadAlcorMarketFresh(args: {
   const quoteQty = qtyOf(pool, args.quoteSymbol, args.quoteContract);
   const tvlUsd =
     Number(pool.tvlUSD) || (quoteUsd > 0 ? quoteQty * quoteUsd : usdPrice > 0 ? tokenQty * usdPrice : 0);
+  const pools = listed.some((row) => Number(row.id) === (Number(pool.id) || args.poolId)) ? listed : [pool, ...listed];
+  let volumeUsd24 = pools.reduce((sum, row) => sum + (Number(row.volumeUSD24) || 0), 0);
+  try {
+    const book = await loadVolumeBook();
+    const key = alcorTokenId(args.tokenSymbol, args.tokenContract);
+    if (book.has(key)) volumeUsd24 = book.get(key)?.swap ?? volumeUsd24;
+  } catch {
+    /* the pool sum above is the same figure */
+  }
   return {
     poolId: Number(pool.id) || args.poolId,
     priceQuote,
     priceUsd: usdPrice,
     change24: Number(pool.change24) || 0,
     changeWeek: Number(pool.changeWeek) || 0,
-    volumeUsd24: Number(pool.volumeUSD24) || 0,
+    volumeUsd24,
     volumeUsdWeek: Number(pool.volumeUSDWeek) || 0,
     tvlUsd,
     mcapUsd: args.supply > 0 && usdPrice > 0 ? args.supply * usdPrice : 0,

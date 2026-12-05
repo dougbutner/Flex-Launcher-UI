@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { TxLink } from "@/components/launch/ui";
 import { drawHoloCard, type CardArt } from "@/components/cards/drawHoloCard";
 import { Pulse } from "@/components/ui/Pulse";
 import {
@@ -10,28 +9,23 @@ import {
   CARD_RANKS,
   CARD_W,
   FOILS,
-  HOLO_COLLECTION,
+  IMAGE_SCHEMA,
   cardCopy,
+  cardTemplate,
   foilOf,
   logoSrcs,
-  mintPlan,
   patternSrcs,
-  printSrc,
-  usesPrintedFace,
   type CardLayers,
   type CardSettings,
   type FoilId,
   type PatternId,
 } from "@/config/holoCards";
 import { FLEX_PROGRAMS, flexAccount } from "@/config/launch";
-import { HOLO_ISSUER } from "@/config/holoLaunch";
 import { useWallet } from "@/hooks/useWallet";
-import { parseAsset, validAccount } from "@/services/assets";
+import { parseAsset } from "@/services/assets";
 import { readAccounts, readLaunches } from "@/services/flexTables";
-import { pinLogoFile } from "@/services/ipfsPin";
 import { symbolCodeOf } from "@/services/preflight";
-import { getTableRows } from "@/services/rpc";
-import { hintForError, txErrorMessage, txIdFromResult } from "@/services/txParse";
+import { tokenIconPlaces } from "@/services/tokenIcons";
 
 const SAVE_KEY = "holo-cards-v1";
 
@@ -43,6 +37,19 @@ const LAYER_LABELS: { id: keyof CardLayers; label: string }[] = [
   { id: "edges", label: "Edges" },
   { id: "edition", label: "Edition" },
 ];
+
+function copyText(text: string) {
+  return navigator.clipboard.writeText(text).catch(() => {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.left = "-9999px";
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
+  });
+}
 
 function loadFirst(urls: string[]): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -110,33 +117,22 @@ function Chip(props: { on: boolean; label: string; onClick: () => void; disabled
 }
 
 export default function Cards() {
-  const { actor, transact } = useWallet();
+  const { actor } = useWallet();
   const [spec, setSpec] = useState<CardSettings>(loadSettings);
   const [art, setArt] = useState<CardArt>({ logo: null, pattern: null });
-  const [printOk, setPrintOk] = useState(true);
   const [flipped, setFlipped] = useState(false);
   const [tilt, setTilt] = useState({ x: 6, y: -10 });
-  const [owner, setOwner] = useState(HOLO_ISSUER);
-  const [minting, setMinting] = useState(false);
-  const [mintErr, setMintErr] = useState("");
-  const [mintTx, setMintTx] = useState("");
+  const [copied, setCopied] = useState("");
   const [tokens, setTokens] = useState<{ contract: string; symbol: string }[] | null>(null);
   const [held, setHeld] = useState<Set<string>>(() => new Set());
   const [pick, setPick] = useState("");
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const printed = usesPrintedFace(spec) && printOk;
-  const face = printSrc(spec);
   const copy = useMemo(() => cardCopy(spec), [spec]);
-  const canMint = Boolean(actor && pick && held.has(pick));
 
   useEffect(() => {
     localStorage.setItem(SAVE_KEY, JSON.stringify(spec));
   }, [spec]);
-
-  useEffect(() => {
-    if (actor && owner === HOLO_ISSUER) setOwner(actor);
-  }, [actor, owner]);
 
   useEffect(() => {
     let live = true;
@@ -191,8 +187,12 @@ export default function Cards() {
 
   useEffect(() => {
     let live = true;
-    setPrintOk(true);
-    void Promise.all([loadFirst(logoSrcs(spec.symbol)), loadFirst(patternSrcs(spec.symbol, spec.pattern))]).then(
+    const contract = pick.endsWith(`:${spec.symbol}`) ? pick.slice(0, pick.length - spec.symbol.length - 1) : "";
+    const urls = [...logoSrcs(spec.symbol)];
+    for (const url of tokenIconPlaces(contract || undefined, spec.symbol)) {
+      if (!urls.includes(url)) urls.push(url);
+    }
+    void Promise.all([loadFirst(urls), loadFirst(patternSrcs(spec.symbol, spec.pattern))]).then(
       ([logo, pattern]) => {
         if (live) setArt({ logo, pattern });
       },
@@ -200,7 +200,7 @@ export default function Cards() {
     return () => {
       live = false;
     };
-  }, [spec.symbol, spec.pattern]);
+  }, [spec.symbol, spec.pattern, pick]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -220,43 +220,6 @@ export default function Cards() {
     setTilt({ x: (0.5 - py) * 14 + 4, y: (px - 0.5) * 18 - 6 });
   };
 
-  const mint = async () => {
-    if (!actor || !pick || !held.has(pick)) return;
-    const to = owner.trim().toLowerCase();
-    if (!validAccount(to)) {
-      setMintErr("Enter the account that should receive the card.");
-      return;
-    }
-    setMinting(true);
-    setMintErr("");
-    setMintTx("");
-    try {
-      const file = await cardFile(printed, face, canvasRef.current, spec);
-      const pin = await pinLogoFile(file);
-      const [col, schemas] = await Promise.all([
-        getTableRows({ code: "atomicassets", scope: HOLO_COLLECTION, table: "collections", limit: 1 }),
-        getTableRows<{ schema_name?: string }>({ code: "atomicassets", scope: HOLO_COLLECTION, table: "schemas", limit: 40 }),
-      ]);
-      const actions = mintPlan({
-        issuer: actor,
-        owner: to,
-        cid: pin.cid,
-        pageUrl: `${window.location.origin}/cards`,
-        spec,
-        needCollection: col.rows.length === 0,
-        needSchema: !schemas.rows.some((row) => row.schema_name === "image"),
-      });
-      const result = await transact(actions);
-      setMintTx(txIdFromResult(result) || "ok");
-    } catch (err) {
-      const msg = txErrorMessage(err);
-      const hint = hintForError(msg);
-      setMintErr(hint ? `${msg} - ${hint}` : msg);
-    } finally {
-      setMinting(false);
-    }
-  };
-
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <h1 className="text-3xl font-black tracking-tight">Holo cards</h1>
@@ -272,23 +235,6 @@ export default function Cards() {
             onPointerMove={onStageMove}
             onPointerLeave={() => setTilt({ x: 6, y: -10 })}
           >
-            <div className="pointer-events-none absolute inset-0" style={{ perspective: "1200px" }} aria-hidden>
-              {FOILS.filter((f) => f.id !== spec.foil).map((f, i) => (
-                <img
-                  key={f.id}
-                  src={printSrc({ ...spec, foil: f.id })}
-                  alt=""
-                  className="absolute top-1/2 w-[168px] rounded-xl opacity-80 shadow-2xl"
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                  style={{
-                    left: "50%",
-                    transform: `translate(-50%, -50%) translateX(${(i - 1) * 168}px) rotateY(${(i - 1) * 22}deg) rotateZ(${(i - 1) * 6}deg)`,
-                  }}
-                />
-              ))}
-            </div>
             <button
               type="button"
               className="relative aspect-[5/7] w-[min(300px,74vw)] border-0 bg-transparent p-0"
@@ -307,10 +253,7 @@ export default function Cards() {
                   className="absolute inset-0 overflow-hidden rounded-[18px] shadow-[0_30px_60px_rgba(0,0,0,0.55)] ring-1 ring-white/20"
                   style={{ backfaceVisibility: "hidden" }}
                 >
-                  {printed ? (
-                    <img src={face} alt={`${copy.name}, ${copy.title}`} className="h-full w-full object-cover" onError={() => setPrintOk(false)} />
-                  ) : null}
-                  <canvas ref={canvasRef} width={CARD_W} height={CARD_H} className={`h-full w-full ${printed ? "hidden" : ""}`} />
+                  <canvas ref={canvasRef} width={CARD_W} height={CARD_H} className="h-full w-full" aria-label={`${copy.name}, ${copy.title}`} />
                   <span
                     className="pointer-events-none absolute inset-0"
                     style={{
@@ -368,7 +311,6 @@ export default function Cards() {
                     <Chip
                       key={key}
                       label={token.symbol}
-                      disabled={!held.has(key)}
                       on={pick === key}
                       onClick={() => {
                         setPick(key);
@@ -432,33 +374,28 @@ export default function Cards() {
               <Fact label="Suit" value={foilOf(spec.foil).suitName} />
             </dl>
             <div className="mt-4 space-y-2">
-              {canMint ? (
-                <label className="block text-xs text-muted-foreground">
-                  Send the card to
-                  <input className="input mt-1 h-9 font-mono text-sm" value={owner} onChange={(e) => setOwner(e.target.value)} />
-                </label>
-              ) : null}
               <button
                 type="button"
-                className="btn btn-primary btn-sm w-full disabled:cursor-not-allowed disabled:opacity-40"
-                disabled={minting || !canMint}
-                onClick={() => void mint()}
+                className="btn btn-outline btn-sm w-full"
+                onClick={() => {
+                  void copyText(JSON.stringify(IMAGE_SCHEMA, null, 2)).then(() => setCopied("schema"));
+                }}
               >
-                {minting ? "Minting…" : "Mint this card"}
+                Copy metadata schema
               </button>
-              {!actor ? (
-                <p className="text-xs text-muted-foreground">Connect to mint this card.</p>
-              ) : tokens && !canMint ? (
-                <p className="text-xs text-muted-foreground">Hold this token to mint a card.</p>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm w-full"
+                onClick={() => {
+                  void copyText(JSON.stringify(cardTemplate(spec, `${window.location.origin}/cards`), null, 2)).then(() => setCopied("template"));
+                }}
+              >
+                Copy metadata template
+              </button>
+              {copied ? (
+                <p className="text-xs text-muted-foreground">{copied === "schema" ? "Schema copied." : "Template copied."}</p>
               ) : null}
             </div>
-            {mintErr ? <p className="mt-2 text-xs text-destructive">{mintErr}</p> : null}
-            {mintTx && mintTx !== "ok" ? (
-              <p className="mt-2 text-xs">
-                <TxLink tx={mintTx} />
-              </p>
-            ) : null}
-            {mintTx === "ok" ? <p className="mt-2 text-xs text-muted-foreground">The card was minted.</p> : null}
           </section>
         </div>
       </div>
@@ -496,18 +433,3 @@ function Slider(props: { label: string; min: number; max: number; step: number; 
   );
 }
 
-async function cardFile(printed: boolean, src: string, canvas: HTMLCanvasElement | null, spec: CardSettings): Promise<File> {
-  const name = `${spec.symbol}-${foilOf(spec.foil).folder}-${spec.rank}.png`;
-  if (printed) {
-    const res = await fetch(src);
-    if (res.ok) {
-      const blob = await res.blob();
-      if (blob.size > 0 && blob.size <= 1_048_576) return new File([blob], name, { type: "image/png" });
-    }
-  }
-  if (!canvas) throw new Error("The card picture is not ready.");
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!blob) throw new Error("The card picture is not ready.");
-  if (blob.size > 1_048_576) throw new Error("This picture is too large to mint. Reset the face and try again.");
-  return new File([blob], name, { type: "image/png" });
-}

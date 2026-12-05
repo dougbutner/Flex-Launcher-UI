@@ -1,4 +1,4 @@
-import { HOLO_ISSUER } from "@/config/holoLaunch";
+import { HOLO_ISSUER, HOLO_TOKENS } from "@/config/holoLaunch";
 
 /** AtomicAssets collection for these cards. Author is holo.fl3x. */
 export const HOLO_COLLECTION = "holoflxcards";
@@ -148,8 +148,8 @@ export const CARD_DEFAULTS: CardSettings = {
   layers: { ...CARD_LAYERS_ON },
 };
 
-/** Light image schema. Field names and types match the published standard. */
-export const IMAGE_SCHEMA: { name: string; type: "string" | "ipfs" | "bool" }[] = [
+/** Image Web4 schema from the media NFT standard. Field names and types match the published file. */
+export const IMAGE_SCHEMA: { name: string; type: "string" | "ipfs" | "bool" | "int64" }[] = [
   { name: "name", type: "string" },
   { name: "img", type: "ipfs" },
   { name: "artist", type: "string" },
@@ -167,13 +167,21 @@ export const IMAGE_SCHEMA: { name: string; type: "string" | "ipfs" | "bool" }[] 
   { name: "credits", type: "string" },
   { name: "link", type: "string" },
   { name: "promo", type: "ipfs" },
+  { name: "timestamp", type: "int64" },
+  { name: "date", type: "string" },
+  { name: "year", type: "int64" },
+  { name: "month", type: "string" },
+  { name: "day", type: "int64" },
+  { name: "location", type: "string" },
+  { name: "nation", type: "string" },
+  { name: "state", type: "string" },
+  { name: "city", type: "string" },
+  { name: "geotag", type: "string" },
   { name: "nsfw", type: "bool" },
   { name: "labels", type: "string" },
   { name: "license", type: "string" },
   { name: "rarity", type: "string" },
 ];
-
-export type Attr = { key: string; value: [string, string | number] };
 
 export function foilOf(id: FoilId): Foil {
   return FOILS.find((f) => f.id === id) ?? FOILS[0];
@@ -197,7 +205,10 @@ export function printSrc(spec: Pick<CardSettings, "symbol" | "foil" | "rank">): 
 
 export function logoSrcs(symbol: string): string[] {
   const code = cardLogoSymbol(symbol);
-  return [`/tokens/xtokenpng/512holoxtokens/${code}.png`, `/tokens/xtokenpng/${code}.png`];
+  const urls = [`/tokens/xtokenpng/512holoxtokens/${code}.png`, `/tokens/xtokenpng/${code}.png`];
+  const marked = HOLO_TOKENS.find((token) => token.symbol === symbol)?.logo;
+  if (marked && !urls.includes(marked)) urls.unshift(marked);
+  return urls;
 }
 
 export function patternSrcs(symbol: string, pattern: string): string[] {
@@ -245,76 +256,17 @@ export function cardCopy(spec: CardSettings, pageUrl = "") {
   };
 }
 
-export function cardImmutable(spec: CardSettings, cid: string, pageUrl: string): Attr[] {
+export function cardTemplate(spec: CardSettings, pageUrl: string, now = new Date()) {
   const copy = cardCopy(spec, pageUrl);
-  const values: Record<string, string | number> = {
+  return {
     ...copy,
-    img: cid,
-    generative: 0,
-    nsfw: 0,
+    img: "",
+    generative: false,
+    nsfw: false,
+    timestamp: Math.floor(now.getTime() / 1000),
+    date: now.toISOString().slice(0, 10),
+    year: now.getUTCFullYear(),
+    month: now.toLocaleString("en-US", { month: "long", timeZone: "UTC" }),
+    day: now.getUTCDate(),
   };
-  return IMAGE_SCHEMA.flatMap((field) => {
-    const value = values[field.name];
-    if (value == null || value === "") return [];
-    if (field.type === "bool") return [{ key: field.name, value: ["uint8", value ? 1 : 0] as [string, number] }];
-    return [{ key: field.name, value: ["string", String(value)] as [string, string] }];
-  });
-}
-
-export function mintPlan(args: {
-  issuer: string;
-  owner: string;
-  cid: string;
-  pageUrl: string;
-  spec: CardSettings;
-  needCollection: boolean;
-  needSchema: boolean;
-}) {
-  const authorization = [{ actor: args.issuer, permission: "active" }];
-  const actions: { account: string; name: string; authorization: typeof authorization; data: Record<string, unknown> }[] = [];
-  if (args.needCollection) {
-    actions.push({
-      account: "atomicassets",
-      name: "createcol",
-      authorization,
-      data: {
-        author: args.issuer,
-        collection_name: HOLO_COLLECTION,
-        allow_notify: false,
-        authorized_accounts: [args.issuer],
-        notify_accounts: [],
-        market_fee: 0,
-        data: [],
-      },
-    });
-  }
-  if (args.needCollection || args.needSchema) {
-    actions.push({
-      account: "atomicassets",
-      name: "createschema",
-      authorization,
-      data: {
-        authorized_creator: args.issuer,
-        collection_name: HOLO_COLLECTION,
-        schema_name: HOLO_SCHEMA,
-        schema_format: IMAGE_SCHEMA.map((field) => ({ name: field.name, type: field.type })),
-      },
-    });
-  }
-  actions.push({
-    account: "atomicassets",
-    name: "mintasset",
-    authorization,
-    data: {
-      authorized_minter: args.issuer,
-      collection_name: HOLO_COLLECTION,
-      schema_name: HOLO_SCHEMA,
-      template_id: -1,
-      new_asset_owner: args.owner,
-      immutable_data: cardImmutable(args.spec, args.cid, args.pageUrl),
-      mutable_data: [],
-      tokens_to_back: [],
-    },
-  });
-  return actions;
 }

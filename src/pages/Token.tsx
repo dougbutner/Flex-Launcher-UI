@@ -13,7 +13,7 @@ import { TokenListingCard } from "@/components/token/TokenListingCard";
 import { TokenTitleStats } from "@/components/token/TokenMarket";
 import { HolderPrefs } from "@/components/token/HolderPrefs";
 import { TokenPageSkeleton } from "@/components/ui/PageSkeletons";
-import { alcorTokenId, coreLiquidOf, coreTokenOf, explorerAccount, flexMeta, hasAngelChannels, isFlexContractActor, programFromAccount } from "@/config/launch";
+import { alcorTokenId, coreLiquidOf, coreTokenOf, explorerAccount, flexMeta, hasAngelChannels, isFlexContractActor, programFromAccount, WRAP_ALCOR } from "@/config/launch";
 import { useWallet } from "@/hooks/useWallet";
 import { assetAmountNumber, parseAsset } from "@/services/assets";
 import { fetchTopSwapPool, poolCounterparty } from "@/services/alcorMarket";
@@ -274,19 +274,18 @@ export default function Token() {
                 ) : liquid && liquid.quotes.length ? (
                   <BackingMarks
                     size={28}
-                    marks={
-                      marks.length
-                        ? marks.map((mark) => ({
-                            symbol: mark.symbol,
-                            contract: mark.contract,
-                            href:
-                              mark.positionId > 0
-                                ? `https://alcor.exchange/v/xpr/swap/positions/${mark.positionId}`
-                                : undefined,
-                            title: mark.symbol,
-                          }))
-                        : liquid.quotes.map((row) => ({ symbol: row.symbol, contract: row.contract, title: row.symbol }))
-                    }
+                    marks={(marks.length
+                      ? marks.map((mark) => ({
+                          symbol: mark.symbol,
+                          contract: mark.contract,
+                          href:
+                            mark.positionId > 0
+                              ? `https://alcor.exchange/v/xpr/swap/positions/${mark.positionId}`
+                              : undefined,
+                          title: mark.symbol,
+                        }))
+                      : liquid.quotes.map((row) => ({ symbol: row.symbol, contract: row.contract, title: row.symbol }))
+                    ).filter((mark) => sym !== "EASY" || mark.contract !== WRAP_ALCOR)}
                   />
                 ) : quoteSymbol ? (
                   <TokenIcon contract={quoteContract} symbol={quoteSymbol} size={28} />

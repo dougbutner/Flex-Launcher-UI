@@ -378,6 +378,10 @@ export function SanitySection(props: Props) {
   const lockedTokens = view ? qty(view.lockedTokens, sym, prec) : null;
   const tradable = view ? qty(view.tradableSupply, sym, prec) : null;
   const onAlcor = view ? qty(view.swapAlcorTokens, sym, prec) : null;
+  const robinhood =
+    view && props.contract === "mon3y" && sym.toUpperCase() === "EASY"
+      ? qty(view.poolBook.reduce((sum, row) => sum + row.tokenQty, 0) - view.swapAlcorTokens, sym, prec)
+      : null;
   const satellite = view ? qty(view.satelliteTokens, sym, prec) : null;
   const floatQty = view ? qty(view.walletFloat, sym, prec) : null;
   const days = view ? lockDaysLeft(view.unlockUnix) : null;
@@ -648,6 +652,14 @@ export function SanitySection(props: Props) {
               explain="Pool mid price times the Alcor USD price of the quote, times in-hands supply."
             />
             <Stat label="swap.alcor" value={onAlcor.display} title={onAlcor.full} explain={`accounts balance of ${sym} scoped to swap.alcor. That is every pool, including the locked position.`} />
+            {robinhood ? (
+            <Stat
+              label="Robinhooded"
+              value={robinhood.display}
+              title={robinhood.full}
+              explain="EASY that Alcor's pools still count, minus the real swap.alcor balance on this contract. The gap is the recipient fee taken from swap.alcor."
+            />
+            ) : null}
             <Stat
               label="Satellite pooled"
               value={satellite.display}
