@@ -4,7 +4,11 @@ import { ArrowUpRight } from "lucide-react";
 import { Amount } from "@/components/Amount";
 import { ShareGauge } from "@/components/token/StatShapes";
 import { Pulse } from "@/components/ui/Pulse";
+import { FLEX_PROGRAMS, flexAccount } from "@/config/launch";
 import { loadEasyDominance, loadHomeCounts, loadHomeVolumes, type HomeCounts, type VolumeRead } from "@/services/homeDash";
+import { readLaunches } from "@/services/flexTables";
+import { symbolCodeOf } from "@/services/preflight";
+import { tokenIconPlaces } from "@/services/tokenIcons";
 import { fmtHolders } from "@/services/winnerBoard";
 import "./Home.css";
 
@@ -86,18 +90,264 @@ const BENEFITS = [
   },
 ] as const;
 
-/** Site logos, the same files the rest of the app shows. */
-const RAIN = [
-  { src: "/tokens/easy.png", x: 150, y: 58, s: 42, delay: "0s", dur: "4.6s" },
-  { src: "/tokens/eosio.token/XPR.png", x: 292, y: 36, s: 32, delay: "-1.2s", dur: "5.2s" },
-  { src: "/tokens/xtokens/XBTC.png", x: 648, y: 44, s: 36, delay: "-2.4s", dur: "4.2s" },
-  { src: "/tokens/meme.png", x: 800, y: 86, s: 28, delay: "-0.8s", dur: "5.6s" },
-  { src: "/tokens/won.png", x: 400, y: 96, s: 30, delay: "-3s", dur: "4.8s" },
-  { src: "/tokens/grams.png", x: 330, y: 258, s: 28, delay: "-1.6s", dur: "5.4s" },
-  { src: "/tokens/fl3x/GEASY.png", x: 430, y: 220, s: 30, delay: "-0.4s", dur: "4.4s" },
-  { src: "/tokens/won.png", x: 548, y: 248, s: 26, delay: "-2.8s", dur: "5s" },
-  { src: "/tokens/easy.png", x: 690, y: 236, s: 28, delay: "-1.4s", dur: "4.9s" },
-] as const;
+type LaunchedIcon = { key: string; src: string };
+
+function firstLoaded(urls: string[]): Promise<string | null> {
+  return new Promise((resolve) => {
+    const step = (i: number) => {
+      if (i >= urls.length) {
+        resolve(null);
+        return;
+      }
+      const img = new Image();
+      const timer = window.setTimeout(() => {
+        img.onload = null;
+        img.onerror = null;
+        step(i + 1);
+      }, 2500);
+      img.onload = () => {
+        window.clearTimeout(timer);
+        resolve(urls[i]);
+      };
+      img.onerror = () => {
+        window.clearTimeout(timer);
+        step(i + 1);
+      };
+      img.src = urls[i];
+    };
+    step(0);
+  });
+}
+
+async function loadLaunchedIcons(): Promise<LaunchedIcon[]> {
+  const groups = await Promise.all(
+    FLEX_PROGRAMS.map(async (program) => {
+      const code = flexAccount(program.id);
+      const rows = await readLaunches(code, 400).catch(() => [] as Record<string, unknown>[]);
+      return rows
+        .filter((row) => row.launched === true || row.launched === 1)
+        .map((row) => ({
+          contract: code,
+          symbol: symbolCodeOf(row.token_symbol ?? row.symbol),
+        }))
+        .filter((row) => row.symbol);
+    }),
+  );
+  const uniq = new Map<string, { contract: string; symbol: string }>();
+  for (const row of groups.flat()) uniq.set(`${row.contract}:${row.symbol}`, row);
+  const found = await Promise.all(
+    [...uniq.values()].map(async (row) => {
+      const local = tokenIconPlaces(row.contract, row.symbol).filter((url) => url.startsWith("/"));
+      const src = await firstLoaded(local);
+      return src ? { key: `${row.contract}:${row.symbol}`, src } : null;
+    }),
+  );
+  return found.filter((row): row is LaunchedIcon => row != null);
+}
+
+const APPEAR = 480;
+const DROP = 640;
+const SPLASH = 980;
+const GAP = 240;
+const CYCLE = APPEAR + DROP + SPLASH + GAP;
+const BITS = 16;
+
+type Spray = { angle: number; reach: number; lift: number; size: number };
+
+function DropPool() {
+  const wellRef = useRef<HTMLDivElement>(null);
+  const coinRef = useRef<HTMLImageElement>(null);
+  const bitRefs = useRef<Array<HTMLImageElement | null>>([]);
+  const ripRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const [live, setLive] = useState<LaunchedIcon[]>([]);
+
+  useEffect(() => {
+    let on = true;
+    void loadLaunchedIcons().then((rows) => {
+      if (on) setLive(rows);
+    });
+    return () => {
+      on = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const well = wellRef.current;
+    const coin = coinRef.current;
+    if (!well || !coin || live.length === 0) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      coin.src = live[0].src;
+      coin.style.opacity = "1";
+      coin.style.filter = "none";
+      coin.style.transform = "translate(-50%, -150%)";
+      return;
+    }
+    let raf = 0;
+    let index = 0;
+    let start = performance.now();
+    let spray: Spray[] = [];
+    let sprayed = false;
+    let seen = false;
+    let held = 0;
+    const io = new IntersectionObserver(([entry]) => {
+      seen = Boolean(entry?.isIntersecting);
+    }, { threshold: 0.25 });
+    io.observe(well);
+
+    const hideBits = () => {
+      for (let i = 0; i < BITS; i++) {
+        const bit = bitRefs.current[i];
+        const rip = ripRefs.current[i + 3];
+        if (bit) bit.style.opacity = "0";
+        if (rip) rip.style.opacity = "0";
+      }
+    };
+
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      if (!seen) {
+        if (!held) held = now;
+        return;
+      }
+      if (held) {
+        start += now - held;
+        held = 0;
+      }
+      const t = now - start;
+      if (t >= CYCLE) {
+        index = (index + 1) % live.length;
+        start = now;
+        sprayed = false;
+        spray = [];
+        hideBits();
+        return;
+      }
+      const src = live[index].src;
+      if (coin.src !== src && !coin.src.endsWith(src)) coin.src = src;
+      const above = -well.clientHeight * 0.62;
+
+      if (t < APPEAR) {
+        const p = t / APPEAR;
+        coin.style.opacity = String(p);
+        coin.style.filter = `blur(${(1 - p) * 14}px)`;
+        coin.style.transform = `translate(-50%, -50%) translateY(${above}px) scale(${0.84 + p * 0.16})`;
+        hideBits();
+        for (let r = 0; r < 3; r++) {
+          const rip = ripRefs.current[r];
+          if (rip) rip.style.opacity = "0";
+        }
+        return;
+      }
+
+      if (t < APPEAR + DROP) {
+        const p = (t - APPEAR) / DROP;
+        const e = p * p;
+        const y = above + (0 - above) * e;
+        const fade = p > 0.78 ? Math.max(0, 1 - (p - 0.78) / 0.22) : 1;
+        coin.style.opacity = String(fade);
+        coin.style.filter = "none";
+        coin.style.transform = `translate(-50%, -50%) translateY(${y}px) scale(1)`;
+        hideBits();
+        const age = t - (APPEAR + DROP * 0.78);
+        for (let r = 0; r < 3; r++) {
+          const rip = ripRefs.current[r];
+          if (!rip) continue;
+          const local = age - r * 110;
+          if (local < 0) {
+            rip.style.opacity = "0";
+            continue;
+          }
+          const u = Math.min(1, local / 720);
+          rip.style.opacity = String((1 - u) * 0.8);
+          rip.style.transform = `translate(-50%, -50%) scale(${0.12 + u * 2.6})`;
+        }
+        return;
+      }
+
+      coin.style.opacity = "0";
+      if (!sprayed) {
+        sprayed = true;
+        const n = 6 + Math.floor(Math.random() * 11);
+        spray = Array.from({ length: n }, () => ({
+          angle: Math.random() * Math.PI * 2,
+          reach: 78 + Math.random() * 110,
+          lift: 54 + Math.random() * 78,
+          size: 11 + Math.random() * 11,
+        }));
+      }
+      const p = (t - APPEAR - DROP) / SPLASH;
+      const lift = Math.sin(Math.PI * p);
+      for (let i = 0; i < BITS; i++) {
+        const bit = bitRefs.current[i];
+        const rip = ripRefs.current[i + 3];
+        const drop = spray[i];
+        if (!bit) continue;
+        if (!drop) {
+          bit.style.opacity = "0";
+          if (rip) rip.style.opacity = "0";
+          continue;
+        }
+        if (bit.src !== src) bit.src = src;
+        const out = Math.sin(p * Math.PI * 0.5);
+        const x = Math.cos(drop.angle) * drop.reach * out;
+        const y = Math.sin(drop.angle) * drop.reach * out / 1.85 - lift * drop.lift;
+        const fade = p > 0.8 ? Math.max(0, 1 - (p - 0.8) / 0.2) : 1;
+        bit.style.opacity = String(fade);
+        bit.style.width = `${drop.size}px`;
+        bit.style.height = `${drop.size}px`;
+        bit.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
+        if (!rip) continue;
+        const land = p - 0.78;
+        if (land < 0) {
+          rip.style.opacity = "0";
+          continue;
+        }
+        const u = Math.min(1, land / 0.22);
+        const lx = Math.cos(drop.angle) * drop.reach;
+        const ly = Math.sin(drop.angle) * drop.reach / 1.85;
+        rip.style.opacity = String((1 - u) * 0.65);
+        rip.style.transform = `translate(-50%, -50%) translate(${lx}px, ${ly}px) scale(${0.2 + u * 1.1})`;
+      }
+      const age = t - (APPEAR + DROP * 0.78);
+      for (let r = 0; r < 3; r++) {
+        const rip = ripRefs.current[r];
+        if (!rip) continue;
+        const local = age - r * 110;
+        const u = Math.min(1, local / 720);
+        rip.style.opacity = local < 720 ? String((1 - u) * 0.55) : "0";
+        rip.style.transform = `translate(-50%, -50%) scale(${0.12 + u * 2.6})`;
+      }
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      io.disconnect();
+    };
+  }, [live]);
+
+  return (
+    <div className="home-drop" ref={wellRef} aria-hidden>
+      <div className="home-drop__disc" />
+      <img ref={coinRef} className="home-drop__fall" alt="" />
+      {Array.from({ length: BITS }, (_, i) => (
+        <img
+          key={`bit-${i}`}
+          ref={(node) => { bitRefs.current[i] = node; }}
+          className="home-drop__bit"
+          alt=""
+        />
+      ))}
+      {Array.from({ length: 3 + BITS }, (_, i) => (
+        <span
+          key={`rip-${i}`}
+          ref={(node) => { ripRefs.current[i] = node; }}
+          className="home-drop__ripple"
+        />
+      ))}
+    </div>
+  );
+}
 
 const HOLO_MARKS: Record<string, readonly string[]> = {
   EASY: ["chevron", "classic", "diamond", "hex-spark", "pentagon", "rings-spark", "shards-spark", "square", "star", "triangle-spark"],
@@ -153,97 +403,6 @@ function pickHoloSlides(rand: () => number = Math.random): HoloSlide[] {
   const cards = shuffle(HOLO_POOL.filter((row) => row.card), rand).slice(0, 4);
   const marks = shuffle(HOLO_POOL.filter((row) => !row.card), rand).slice(0, 8);
   return shuffle([...cards, ...marks], rand);
-}
-
-function LiquidityScene() {
-  return (
-    <svg className="home-pool" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid meet" aria-hidden>
-      <defs>
-        <clipPath id="home-pool-water-clip">
-          <ellipse cx="500" cy="246" rx="244" ry="66" />
-        </clipPath>
-        <clipPath id="home-pool-swimmers">
-          <rect x="250" y="88" width="500" height="158" />
-          <ellipse cx="500" cy="246" rx="250" ry="72" />
-        </clipPath>
-      </defs>
-
-      <ellipse cx="500" cy="286" rx="470" ry="128" fill="#101614" />
-      <ellipse cx="220" cy="26" rx="46" ry="8" fill="#ffe566" opacity="0.16" />
-      <ellipse cx="500" cy="18" rx="70" ry="10" fill="#f4f7f4" opacity="0.1" />
-      <ellipse cx="790" cy="28" rx="40" ry="8" fill="#ffe566" opacity="0.14" />
-
-      <g>
-        <path d="M70 196h96" stroke="#d4af37" strokeWidth="8" strokeLinecap="round" />
-        <rect x="66" y="204" width="104" height="72" rx="8" fill="#f6f1e6" />
-        <image className="home-pool__guest" href="/home/peeps/lounge-a.svg" x="48" y="156" width="140" height="140" />
-        <rect x="46" y="268" width="144" height="26" rx="8" fill="#f6f1e6" />
-        <rect x="46" y="268" width="144" height="7" rx="3" fill="#d4af37" />
-        <path d="M58 294v26M178 294v26" stroke="#a6843d" strokeWidth="4" strokeLinecap="round" />
-      </g>
-      <g>
-        <path d="M834 196h96" stroke="#d4af37" strokeWidth="8" strokeLinecap="round" />
-        <rect x="830" y="204" width="104" height="72" rx="8" fill="#f6f1e6" />
-        <image className="home-pool__guest" href="/home/peeps/lounge-b.svg" x="812" y="156" width="140" height="140" style={{ animationDelay: "-0.8s" }} />
-        <rect x="810" y="268" width="144" height="26" rx="8" fill="#f6f1e6" />
-        <rect x="810" y="268" width="144" height="7" rx="3" fill="#d4af37" />
-        <path d="M822 294v26M942 294v26" stroke="#a6843d" strokeWidth="4" strokeLinecap="round" />
-      </g>
-
-      {RAIN.filter((drop) => drop.y < 200).map((drop) => (
-        <image
-          key={`${drop.src}-${drop.x}`}
-          className="home-pool__ball"
-          href={drop.src}
-          x={drop.x}
-          y={drop.y}
-          width={drop.s}
-          height={drop.s}
-          style={{ animationDelay: drop.delay, animationDuration: drop.dur }}
-        />
-      ))}
-      <g className="home-pool__ball" style={{ animationDelay: "-0.7s", animationDuration: "5s" }}>
-        <path d="M530 90 L530 56 A34 34 0 0 1 559 73 Z" fill="#ef4444" />
-        <path d="M530 90 L559 73 A34 34 0 0 1 559 107 Z" fill="#ffe566" />
-        <path d="M530 90 L559 107 A34 34 0 0 1 530 124 Z" fill="#f4f7f4" />
-        <path d="M530 90 L530 124 A34 34 0 0 1 501 107 Z" fill="#3b82f6" />
-        <path d="M530 90 L501 107 A34 34 0 0 1 501 73 Z" fill="#22c55e" />
-        <path d="M530 90 L501 73 A34 34 0 0 1 530 56 Z" fill="#f4f7f4" />
-        <circle cx="530" cy="90" r="7" fill="#f7f4ea" />
-      </g>
-
-      <ellipse cx="500" cy="268" rx="300" ry="108" fill="#1c1914" />
-      <ellipse cx="500" cy="262" rx="286" ry="96" fill="#c4a035" />
-      <ellipse cx="500" cy="256" rx="268" ry="84" fill="#0e2418" />
-      <g className="home-pool__water">
-        <ellipse cx="500" cy="246" rx="252" ry="70" fill="#166534" />
-        <ellipse cx="430" cy="226" rx="88" ry="14" fill="#86efac" opacity="0.35" />
-        <ellipse cx="590" cy="268" rx="54" ry="9" fill="#052e16" opacity="0.28" />
-      </g>
-      <ellipse cx="500" cy="246" rx="252" ry="70" fill="none" stroke="#e8d48b" strokeWidth="3" opacity="0.75" />
-
-      <g clipPath="url(#home-pool-water-clip)">
-        {RAIN.filter((drop) => drop.y >= 200).map((drop) => (
-          <image
-            key={`${drop.src}-${drop.x}`}
-            className="home-pool__ball"
-            href={drop.src}
-            x={drop.x}
-            y={drop.y}
-            width={drop.s}
-            height={drop.s}
-            style={{ animationDelay: drop.delay, animationDuration: drop.dur }}
-          />
-        ))}
-      </g>
-
-      <g clipPath="url(#home-pool-swimmers)">
-        <image className="home-pool__guest" href="/home/peeps/pool-a.svg" x="328" y="118" width="112" height="112" />
-        <image className="home-pool__guest" href="/home/peeps/pool-b.svg" x="442" y="156" width="120" height="120" style={{ animationDelay: "-1.2s" }} />
-        <image className="home-pool__guest" href="/home/peeps/pool-c.svg" x="568" y="114" width="112" height="112" style={{ animationDelay: "-2.1s" }} />
-      </g>
-    </svg>
-  );
 }
 
 function HoloStrip() {
@@ -533,13 +692,15 @@ export default function Home() {
       <section className="home-hero" aria-label="Flex dashboard">
         <div className="home-hero__mesh" aria-hidden />
         <div className="home-hero__wash" aria-hidden />
-        <h1 className="home-hero__title">
-          <span className="home-hero__name">Your Token</span>
-          <span className="home-hero__line" key={turn}>
-            {LINES[turn]}
-          </span>
-        </h1>
-        <LiquidityScene />
+        <div className="home-hero__top">
+          <h1 className="home-hero__title">
+            <span className="home-hero__name">Your Token</span>
+            <span className="home-hero__line" key={turn}>
+              {LINES[turn]}
+            </span>
+          </h1>
+          <DropPool />
+        </div>
         <div className="home-dash">
           <div className="home-dash__lead">
             <Link className="home-trade" to="/leaderboard">
