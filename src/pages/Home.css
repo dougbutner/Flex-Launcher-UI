@@ -242,10 +242,16 @@
 }
 
 .home-drop__fall,
-.home-drop__bit {
+.home-drop__bit,
+.home-drop__ripple {
   position: absolute;
   left: 50%;
   top: 50%;
+  will-change: transform, opacity;
+}
+
+.home-drop__fall,
+.home-drop__bit {
   object-fit: cover;
   pointer-events: none;
   opacity: 0;
@@ -264,9 +270,6 @@
 }
 
 .home-drop__ripple {
-  position: absolute;
-  left: 50%;
-  top: 50%;
   width: 90px;
   height: calc(90px / 1.85);
   border: 1.5px solid #f4fffd;

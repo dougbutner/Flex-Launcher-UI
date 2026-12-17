@@ -154,16 +154,22 @@ const BITS = 16;
 
 type Spray = { angle: number; reach: number; lift: number; size: number };
 
+function place(el: HTMLElement, x: number, y: number, scale = 1) {
+  el.style.transform = `translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), 0) scale(${scale})`;
+}
+
 function DropPool() {
   const wellRef = useRef<HTMLDivElement>(null);
-  const coinRef = useRef<HTMLImageElement>(null);
-  const bitRefs = useRef<Array<HTMLImageElement | null>>([]);
-  const ripRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const [live, setLive] = useState<LaunchedIcon[]>([]);
 
   useEffect(() => {
     let on = true;
-    void loadLaunchedIcons().then((rows) => {
+    void loadLaunchedIcons().then(async (rows) => {
+      await Promise.all(rows.map((row) => {
+        const img = new Image();
+        img.src = row.src;
+        return img.decode().catch(() => undefined);
+      }));
       if (on) setLive(rows);
     });
     return () => {
@@ -173,34 +179,42 @@ function DropPool() {
 
   useEffect(() => {
     const well = wellRef.current;
-    const coin = coinRef.current;
-    if (!well || !coin || live.length === 0) return;
+    if (!well || live.length === 0) return;
+    const coin = well.querySelector<HTMLImageElement>(".home-drop__fall");
+    const bits = [...well.querySelectorAll<HTMLImageElement>(".home-drop__bit")];
+    const rips = [...well.querySelectorAll<HTMLElement>(".home-drop__ripple")];
+    if (!coin) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       coin.src = live[0].src;
       coin.style.opacity = "1";
-      coin.style.filter = "none";
-      coin.style.transform = "translate(-50%, -150%)";
+      place(coin, 0, -well.clientHeight * 0.62);
       return;
     }
+
     let raf = 0;
     let index = 0;
     let start = performance.now();
     let spray: Spray[] = [];
-    let sprayed = false;
-    let seen = false;
+    let above = -well.clientHeight * 0.62;
+    let shown = "";
+    let mode = "";
+    let seen = true;
     let held = 0;
     const io = new IntersectionObserver(([entry]) => {
       seen = Boolean(entry?.isIntersecting);
-    }, { threshold: 0.25 });
+    });
     io.observe(well);
 
-    const hideBits = () => {
-      for (let i = 0; i < BITS; i++) {
-        const bit = bitRefs.current[i];
-        const rip = ripRefs.current[i + 3];
-        if (bit) bit.style.opacity = "0";
-        if (rip) rip.style.opacity = "0";
-      }
+    const useSrc = (src: string) => {
+      if (shown === src) return;
+      shown = src;
+      coin.src = src;
+      for (const bit of bits) bit.src = src;
+    };
+
+    const hideSplash = () => {
+      for (const bit of bits) bit.style.opacity = "0";
+      for (let i = 3; i < rips.length; i++) rips[i].style.opacity = "0";
     };
 
     const tick = (now: number) => {
@@ -213,60 +227,52 @@ function DropPool() {
         start += now - held;
         held = 0;
       }
-      const t = now - start;
+      let t = now - start;
       if (t >= CYCLE) {
         index = (index + 1) % live.length;
         start = now;
-        sprayed = false;
+        t = 0;
         spray = [];
-        hideBits();
-        return;
+        above = -well.clientHeight * 0.62;
+        hideSplash();
+        for (let r = 0; r < 3; r++) rips[r].style.opacity = "0";
       }
-      const src = live[index].src;
-      if (coin.src !== src && !coin.src.endsWith(src)) coin.src = src;
-      const above = -well.clientHeight * 0.62;
+      useSrc(live[index].src);
 
       if (t < APPEAR) {
+        if (mode !== "appear") {
+          mode = "appear";
+          hideSplash();
+        }
         const p = t / APPEAR;
         coin.style.opacity = String(p);
-        coin.style.filter = `blur(${(1 - p) * 14}px)`;
-        coin.style.transform = `translate(-50%, -50%) translateY(${above}px) scale(${0.84 + p * 0.16})`;
-        hideBits();
-        for (let r = 0; r < 3; r++) {
-          const rip = ripRefs.current[r];
-          if (rip) rip.style.opacity = "0";
-        }
+        place(coin, 0, above, 0.86 + p * 0.14);
         return;
       }
 
       if (t < APPEAR + DROP) {
+        mode = "drop";
         const p = (t - APPEAR) / DROP;
         const e = p * p;
-        const y = above + (0 - above) * e;
         const fade = p > 0.78 ? Math.max(0, 1 - (p - 0.78) / 0.22) : 1;
         coin.style.opacity = String(fade);
-        coin.style.filter = "none";
-        coin.style.transform = `translate(-50%, -50%) translateY(${y}px) scale(1)`;
-        hideBits();
+        place(coin, 0, above + (0 - above) * e);
         const age = t - (APPEAR + DROP * 0.78);
         for (let r = 0; r < 3; r++) {
-          const rip = ripRefs.current[r];
+          const rip = rips[r];
           if (!rip) continue;
           const local = age - r * 110;
-          if (local < 0) {
-            rip.style.opacity = "0";
-            continue;
-          }
+          if (local < 0) continue;
           const u = Math.min(1, local / 720);
           rip.style.opacity = String((1 - u) * 0.8);
-          rip.style.transform = `translate(-50%, -50%) scale(${0.12 + u * 2.6})`;
+          place(rip, 0, 0, 0.12 + u * 2.6);
         }
         return;
       }
 
-      coin.style.opacity = "0";
-      if (!sprayed) {
-        sprayed = true;
+      if (mode !== "splash") {
+        mode = "splash";
+        coin.style.opacity = "0";
         const n = 6 + Math.floor(Math.random() * 11);
         spray = Array.from({ length: n }, () => ({
           angle: Math.random() * Math.PI * 2,
@@ -274,48 +280,51 @@ function DropPool() {
           lift: 54 + Math.random() * 78,
           size: 11 + Math.random() * 11,
         }));
+        for (let i = 0; i < BITS; i++) {
+          const bit = bits[i];
+          const drop = spray[i];
+          if (!bit) continue;
+          if (!drop) {
+            bit.style.opacity = "0";
+            continue;
+          }
+          bit.style.width = `${drop.size}px`;
+          bit.style.height = `${drop.size}px`;
+        }
       }
+
       const p = (t - APPEAR - DROP) / SPLASH;
       const lift = Math.sin(Math.PI * p);
-      for (let i = 0; i < BITS; i++) {
-        const bit = bitRefs.current[i];
-        const rip = ripRefs.current[i + 3];
+      const fade = p > 0.8 ? Math.max(0, 1 - (p - 0.8) / 0.2) : 1;
+      for (let i = 0; i < spray.length; i++) {
         const drop = spray[i];
-        if (!bit) continue;
-        if (!drop) {
-          bit.style.opacity = "0";
-          if (rip) rip.style.opacity = "0";
-          continue;
-        }
-        if (bit.src !== src) bit.src = src;
+        const bit = bits[i];
+        if (!bit || !drop) continue;
         const out = Math.sin(p * Math.PI * 0.5);
         const x = Math.cos(drop.angle) * drop.reach * out;
         const y = Math.sin(drop.angle) * drop.reach * out / 1.85 - lift * drop.lift;
-        const fade = p > 0.8 ? Math.max(0, 1 - (p - 0.8) / 0.2) : 1;
         bit.style.opacity = String(fade);
-        bit.style.width = `${drop.size}px`;
-        bit.style.height = `${drop.size}px`;
-        bit.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
-        if (!rip) continue;
-        const land = p - 0.78;
-        if (land < 0) {
-          rip.style.opacity = "0";
-          continue;
-        }
-        const u = Math.min(1, land / 0.22);
+        place(bit, x, y);
+        const rip = rips[i + 3];
+        if (!rip || p < 0.78) continue;
+        const u = Math.min(1, (p - 0.78) / 0.22);
         const lx = Math.cos(drop.angle) * drop.reach;
         const ly = Math.sin(drop.angle) * drop.reach / 1.85;
         rip.style.opacity = String((1 - u) * 0.65);
-        rip.style.transform = `translate(-50%, -50%) translate(${lx}px, ${ly}px) scale(${0.2 + u * 1.1})`;
+        place(rip, lx, ly, 0.2 + u * 1.1);
       }
       const age = t - (APPEAR + DROP * 0.78);
       for (let r = 0; r < 3; r++) {
-        const rip = ripRefs.current[r];
+        const rip = rips[r];
         if (!rip) continue;
         const local = age - r * 110;
+        if (local >= 720) {
+          rip.style.opacity = "0";
+          continue;
+        }
         const u = Math.min(1, local / 720);
-        rip.style.opacity = local < 720 ? String((1 - u) * 0.55) : "0";
-        rip.style.transform = `translate(-50%, -50%) scale(${0.12 + u * 2.6})`;
+        rip.style.opacity = String((1 - u) * 0.55);
+        place(rip, 0, 0, 0.12 + u * 2.6);
       }
     };
 
@@ -329,21 +338,12 @@ function DropPool() {
   return (
     <div className="home-drop" ref={wellRef} aria-hidden>
       <div className="home-drop__disc" />
-      <img ref={coinRef} className="home-drop__fall" alt="" />
+      <img className="home-drop__fall" alt="" decoding="async" />
       {Array.from({ length: BITS }, (_, i) => (
-        <img
-          key={`bit-${i}`}
-          ref={(node) => { bitRefs.current[i] = node; }}
-          className="home-drop__bit"
-          alt=""
-        />
+        <img key={i} className="home-drop__bit" alt="" decoding="async" />
       ))}
       {Array.from({ length: 3 + BITS }, (_, i) => (
-        <span
-          key={`rip-${i}`}
-          ref={(node) => { ripRefs.current[i] = node; }}
-          className="home-drop__ripple"
-        />
+        <span key={i} className="home-drop__ripple" />
       ))}
     </div>
   );
