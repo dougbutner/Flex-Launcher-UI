@@ -14,7 +14,7 @@ import "./Home.css";
 
 const GOLDS = ["#c4a035", "#d4af37", "#e0b84a", "#b8952a", "#c9a227"] as const;
 const LIGHTS = ["#ffe566", "#fff1a8", "#fff8d0", "#ffef9a"] as const;
-const TOUCHES = ["#22c55e", "#8b5cf6", "#ffe566"] as const;
+const TOUCHES = ["#22c55e", "#ffe566", "#d4af37"] as const;
 
 function pickHex(list: readonly string[]) {
   return list[Math.floor(Math.random() * list.length)];
@@ -703,7 +703,7 @@ export default function Home() {
         </div>
         <div className="home-dash">
           <div className="home-dash__lead">
-            <Link className="home-trade" to="/leaderboard">
+            <Link className="btn btn-primary home-trade" to="/leaderboard">
               Trade now
               <ArrowUpRight aria-hidden size={18} strokeWidth={2.25} />
             </Link>

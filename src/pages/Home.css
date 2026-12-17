@@ -11,8 +11,6 @@
   --home-void: #050705;
   --home-ink: #f4f7f4;
   --home-dim: #a8b2a8;
-  --home-green: #22c55e;
-  --home-violet: #8b5cf6;
   --home-orange: #ffe566;
   --home-gold: #ffe566;
   position: relative;
@@ -99,7 +97,7 @@
   width: 120%;
   height: 110%;
   pointer-events: none;
-  background: radial-gradient(ellipse at 72% 28%, color-mix(in srgb, var(--home-violet) 46%, transparent) 0%, transparent 58%);
+  background: radial-gradient(ellipse at 72% 28%, color-mix(in srgb, var(--tetra-gold-line) 46%, transparent) 0%, transparent 58%);
 }
 
 .home-art {
@@ -178,7 +176,7 @@
   display: block;
   max-width: 12em;
   margin-top: 0.06em;
-  color: #7fffd4;
+  color: hsl(var(--primary));
   font-size: 0.42em;
   line-height: 1.08;
   min-height: 2.2em;
@@ -301,8 +299,8 @@
   align-items: center;
   gap: 0.45rem;
   padding: 0.72rem 1rem 0.72rem 1.15rem;
-  background: var(--home-green);
-  color: #041208;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
   font-size: 0.98rem;
   font-weight: 600;
   letter-spacing: 0;
@@ -311,8 +309,8 @@
 }
 
 .home-trade:hover {
-  color: #041208;
-  filter: brightness(1.08);
+  background: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
 }
 
 .home-dash__blurb {
