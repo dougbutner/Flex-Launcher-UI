@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { drawHoloCard, type CardArt } from "@/components/cards/drawHoloCard";
 import { Pulse } from "@/components/ui/Pulse";
 import {
@@ -25,7 +25,7 @@ import { useWallet } from "@/hooks/useWallet";
 import { parseAsset } from "@/services/assets";
 import { readAccounts, readLaunches } from "@/services/flexTables";
 import { symbolCodeOf } from "@/services/preflight";
-import { tokenIconPlaces } from "@/services/tokenIcons";
+import { subscribeTokenIcons, tokenIconEpoch, tokenIconKnown, tokenIconPlaces } from "@/services/tokenIcons";
 
 const SAVE_KEY = "holo-cards-v1";
 
@@ -118,6 +118,7 @@ function Chip(props: { on: boolean; label: string; onClick: () => void; disabled
 
 export default function Cards() {
   const { actor } = useWallet();
+  const iconEpoch = useSyncExternalStore(subscribeTokenIcons, tokenIconEpoch, tokenIconEpoch);
   const [spec, setSpec] = useState<CardSettings>(loadSettings);
   const [art, setArt] = useState<CardArt>({ logo: null, pattern: null });
   const [flipped, setFlipped] = useState(false);
@@ -136,18 +137,19 @@ export default function Cards() {
 
   useEffect(() => {
     let live = true;
-    void Promise.all(
-      FLEX_PROGRAMS.map(async (p) => {
-        const code = flexAccount(p.id);
-        const [launches, accounts] = await Promise.all([
-          readLaunches(code, 1000).catch(() => [] as Record<string, unknown>[]),
-          actor
-            ? readAccounts(code, actor).catch(() => ({ rows: [] as Record<string, unknown>[] }))
-            : Promise.resolve({ rows: [] as Record<string, unknown>[] }),
-        ]);
-        return { code, launches, rows: accounts.rows };
-      }),
-    ).then((groups) => {
+    void (async () => {
+      const groups = await Promise.all(
+        FLEX_PROGRAMS.map(async (p) => {
+          const code = flexAccount(p.id);
+          const [launches, accounts] = await Promise.all([
+            readLaunches(code, 1000).catch(() => [] as Record<string, unknown>[]),
+            actor
+              ? readAccounts(code, actor).catch(() => ({ rows: [] as Record<string, unknown>[] }))
+              : Promise.resolve({ rows: [] as Record<string, unknown>[] }),
+          ]);
+          return { code, launches, rows: accounts.rows };
+        }),
+      );
       if (!live) return;
       const have = new Set<string>();
       const list: { contract: string; symbol: string }[] = [];
@@ -165,19 +167,31 @@ export default function Cards() {
           list.push({ contract: group.code, symbol });
         }
       }
-      list.sort(
+      const kept: { contract: string; symbol: string }[] = [];
+      await Promise.all(
+        list.map(async (token) => {
+          if (await tokenIconKnown(token.contract, token.symbol)) kept.push(token);
+        }),
+      );
+      if (!live) return;
+      kept.sort(
         (a, b) =>
           Number(have.has(`${b.contract}:${b.symbol}`)) - Number(have.has(`${a.contract}:${a.symbol}`)) ||
           a.symbol.localeCompare(b.symbol) ||
           a.contract.localeCompare(b.contract),
       );
-      setTokens(list);
+      setTokens(kept);
       setHeld(have);
-    });
+      setSpec((cur) => {
+        if (!kept.length || kept.some((token) => token.symbol === cur.symbol)) return cur;
+        if (!list.some((token) => token.symbol === cur.symbol)) return cur;
+        return { ...cur, symbol: kept[0].symbol };
+      });
+    })();
     return () => {
       live = false;
     };
-  }, [actor]);
+  }, [actor, iconEpoch]);
 
   useEffect(() => {
     if (!tokens) return;

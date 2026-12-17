@@ -150,3 +150,41 @@ export function tokenIconPlaces(contract: string | undefined, symbol: string, fa
 export function tokenIconSrc(contract: string | undefined, symbol: string, fallback?: string): string | undefined {
   return tokenIconPlaces(contract, symbol, fallback)[0];
 }
+
+const iconKnown = new Map<string, Promise<boolean>>();
+
+/** True when one candidate file actually loads. Failures are not cached. */
+export function tokenIconKnown(contract: string | undefined, symbol: string, fallback?: string): Promise<boolean> {
+  const places = tokenIconPlaces(contract, symbol, fallback);
+  const key = places.join("|");
+  const hit = key ? iconKnown.get(key) : undefined;
+  if (hit) return hit;
+  const job = new Promise<boolean>((resolve) => {
+    const step = (i: number) => {
+      if (i >= places.length) {
+        iconKnown.delete(key);
+        resolve(false);
+        return;
+      }
+      const img = new Image();
+      let settled = false;
+      let timer = 0;
+      const next = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        img.onload = null;
+        img.onerror = null;
+        if (ok) resolve(true);
+        else step(i + 1);
+      };
+      timer = window.setTimeout(() => next(false), 5000);
+      img.onload = () => next(true);
+      img.onerror = () => next(false);
+      img.src = places[i];
+    };
+    step(0);
+  });
+  if (key) iconKnown.set(key, job);
+  return job;
+}

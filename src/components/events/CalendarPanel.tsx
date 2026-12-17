@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import { CalTokenCard } from "@/components/events/CalTokenCard";
 import { TokenMonthCalendar } from "@/components/cal/TokenMonthCalendar";
@@ -6,6 +6,8 @@ import { TokenGlyph } from "@/components/TokenGlyph";
 import { TokenTile } from "@/components/token/TokenTile";
 import { clubDateEvents, dayKey, loadCalendarEvents, type CalEvent } from "@/services/launchEvents";
 import { loadBoardTokens, type BoardToken } from "@/services/leaderboardStore";
+import { subscribeTokenIcons, tokenIconEpoch, tokenIconKnown } from "@/services/tokenIcons";
+import { MOCK_CLUB_LOCKS, mockTokenLogo } from "@/test/sandbox/data";
 import { alcorTokenId } from "@/config/launch";
 import type { LaunchRoom } from "@/services/mechanicsLive";
 import { EventsSkeleton, TilesRowSkeleton } from "@/components/ui/PageSkeletons";
@@ -52,6 +54,9 @@ export function CalendarPanel({ title = "Drop Calendar" }: { title?: string }) {
   const [filterMode, setFilterMode] = useState<"all" | "some" | "only">("all");
   const [someKeys, setSomeKeys] = useState<Set<string> | null>(null);
   const [onlyKey, setOnlyKey] = useState<string | null>(null);
+  const iconEpoch = useSyncExternalStore(subscribeTokenIcons, tokenIconEpoch, tokenIconEpoch);
+  const [withLogo, setWithLogo] = useState<Set<string> | null>(null);
+  const [dated, setDated] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -83,14 +88,50 @@ export function CalendarPanel({ title = "Drop Calendar" }: { title?: string }) {
   const [tokenEvents, setTokenEvents] = useState<TokenCalEvent[]>([]);
   useEffect(() => {
     let live = true;
+    setDated(false);
+    setWithLogo(null);
     void attachChainSplits(fromCalEvents(clubDateEvents(events), board)).then((rows) => {
-      if (live) setTokenEvents(rows);
+      if (!live) return;
+      setTokenEvents(rows);
+      setDated(true);
     });
     return () => {
       live = false;
     };
   }, [events, board]);
-  const marks = useMemo(() => calendarTokenMarks(tokenEvents), [tokenEvents]);
+  useEffect(() => {
+    if (busy || !dated) return;
+    let live = true;
+    const seen = new Set<string>();
+    const rows: { contract: string; symbol: string; src?: string }[] = [];
+    const push = (contract: string, symbol: string, src?: string) => {
+      const key = `${contract}:${symbol}`;
+      if (!symbol || seen.has(key)) return;
+      seen.add(key);
+      rows.push({ contract, symbol, src });
+    };
+    for (const ev of tokenEvents) push(ev.contract, ev.symbol, ev.logo);
+    for (const room of rooms) {
+      if (room.program !== "core" && room.launched) {
+        push(room.contract, room.symbol, MOCK_CLUB_LOCKS[room.symbol] ? mockTokenLogo(room.symbol) : undefined);
+      }
+    }
+    void Promise.all(
+      rows.map(async (row) =>
+        (await tokenIconKnown(row.contract, row.symbol, row.src)) ? `${row.contract}:${row.symbol}` : "",
+      ),
+    ).then((keys) => {
+      if (live) setWithLogo(new Set(keys.filter(Boolean)));
+    });
+    return () => {
+      live = false;
+    };
+  }, [busy, dated, tokenEvents, rooms, iconEpoch]);
+  const listed = useMemo(
+    () => (withLogo ? tokenEvents.filter((ev) => withLogo.has(`${ev.contract}:${ev.symbol}`)) : []),
+    [tokenEvents, withLogo],
+  );
+  const marks = useMemo(() => calendarTokenMarks(listed), [listed]);
   const lit = useMemo(() => {
     const all = new Set(marks.map((m) => m.key));
     if (filterMode === "all") return all;
@@ -99,8 +140,8 @@ export function CalendarPanel({ title = "Drop Calendar" }: { title?: string }) {
     return new Set([...someKeys].filter((key) => all.has(key)));
   }, [filterMode, marks, someKeys, onlyKey]);
   const shownEvents = useMemo(
-    () => tokenEvents.filter((ev) => lit.has(calTokenKey(ev))),
-    [tokenEvents, lit]
+    () => listed.filter((ev) => lit.has(calTokenKey(ev))),
+    [listed, lit]
   );
   const launchedKeys = useMemo(
     () => new Set(rooms.filter((r) => r.program !== "core" && r.launched).map((r) => `${r.contract}:${r.symbol}`)),
@@ -138,11 +179,12 @@ export function CalendarPanel({ title = "Drop Calendar" }: { title?: string }) {
           poolId: r.poolId,
         };
       })
+      .filter((ev) => withLogo?.has(`${ev.contract}:${ev.symbol}`))
       .sort((a, b) => b.at - a.at);
-  }, [rooms, events, board]);
+  }, [rooms, events, board, withLogo]);
 
   const quoteOnView = () => {
-    const ev = tokenEvents.find((row) => row.launchAt.getFullYear() === year && row.launchAt.getMonth() === month);
+    const ev = listed.find((row) => row.launchAt.getFullYear() === year && row.launchAt.getMonth() === month);
     return ev ? calTokenKey(ev) : marks[0]?.key;
   };
 
@@ -206,7 +248,7 @@ export function CalendarPanel({ title = "Drop Calendar" }: { title?: string }) {
       <h1 className="text-3xl font-black tracking-tight">{title}</h1>
       {error ? <p className="mt-6 text-sm text-destructive">{error}</p> : null}
 
-      {busy ? (
+      {busy || !dated || withLogo == null ? (
         <EventsSkeleton />
       ) : (
         <>

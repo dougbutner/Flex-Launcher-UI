@@ -303,7 +303,9 @@ function HoloStrip() {
     <section className="home-holo" aria-label="Holographic tokens">
       <div className="home-holo__head">
         <h2 className="home-holo__title">Holographic tokens</h2>
-        <p className="home-holo__blurb">Swipe the foil marks and the playing cards.</p>
+        <p className="home-holo__blurb">
+          Every Holo starts at one dollar, ends 10K per token. Design a deck of cards with them, NFT ready.
+        </p>
       </div>
       <div className="home-holo__rail" ref={railRef}>
         {row.length === 0
@@ -339,6 +341,94 @@ function countText(n: number | null) {
   return fmtHolders(n);
 }
 
+const LINES = [
+  "is Pure Liquid",
+  "has Superpowers",
+  "Pays Holders",
+  "Makes it Rain",
+  "Locks Liquidity",
+  "Has Zero Premine",
+  "Pays in BTC, XPR, SOL, more",
+  "Can flex Reward tokens",
+  "Launches Fair",
+  "Curates the Curve",
+  "Starves Snipers",
+  "Rewards Diamond Hands",
+  "Burns on Transfer",
+  "Drops Jackpots",
+  "Pays Angel Numbers",
+  "Gives ur fam an Inheritance",
+  "Pays your Heir",
+  "Starts on Alcor",
+  "Creator takes 100% LP Fees",
+  "Vaults the Supply",
+  "Locks 91+ Days",
+  "Has No Side Stash",
+  "Has No Insiders",
+  "Launches at 0%",
+  "is Unruggable",
+  "is Fair by DNA",
+  "is Built to Last",
+  "is Ready for Liftoff",
+  "is Sane Economics",
+  "is Pure Liquid Mining",
+  "is New Earth Finance",
+  "is Community-Backed",
+  "is Sniper-Proof",
+  "is Liquidity-First",
+  "is Rain-Powered",
+  "is Holder-First",
+  "is Yield-Native",
+  "is Always Liquid",
+  "has Locked Pools",
+  "has Flexible Rain",
+  "has Real Backing",
+  "has Real Volume",
+  "has Built-in Burns",
+  "has Angel Rewards",
+  "has Living Liquidity",
+  "has Zero Gas",
+  "has Instant Finality",
+  "has No Gatekeepers",
+  "has Custom Splits",
+  "has Native Yield",
+  "has Deep Roots",
+  "has an On-Chain Floor",
+  "has Pure DNA",
+  "has Keeper Tips",
+  "has Swappable Yield",
+  "has Opt-Out Freedom",
+  "Drenches Holders",
+  "Funds Your Project",
+  "Grows While Held",
+  "Swaps Its Own Rain",
+  "Protects the Pool",
+  "Prices the Supply",
+  "Rewards Patience",
+  "Beats Bonding Curves",
+  "Skips the Pump & Dump",
+  "Turns Volume to Rain",
+  "Turns Transfers to Yield",
+  "Pays Every Holder",
+  "Pays in (almost) any token",
+  "Pays You Back",
+  "Works While You Sleep",
+  "Locks on Day One",
+  "Scales with Volume",
+  "has Rebates",
+  "Feeds the Rewards Pool",
+  "Fuels Your Community",
+  "Gives Old Coins New Life",
+  "Lets Anyone Call Rain",
+  "Lets Holders Choose",
+  "Keeps Liquidity Home",
+  "Stays Locked",
+  "Plays Fair",
+  "Flexes Hard",
+  "Rains Daily",
+  "Breaks the Ceiling",
+] as const;
+
 const EMPTY_VOLUME: VolumeRead = { usd: null, partial: false };
 
 function VolumeFigure({ row }: { row: VolumeRead }) {
@@ -357,6 +447,7 @@ export default function Home() {
   const [easyVolume, setEasyVolume] = useState<VolumeRead>(EMPTY_VOLUME);
   const [flexVolume, setFlexVolume] = useState<VolumeRead>(EMPTY_VOLUME);
   const [dominance, setDominance] = useState<number | null | undefined>(undefined);
+  const [turn, setTurn] = useState(0);
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const sections = Array.from(
@@ -402,6 +493,12 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => setTurn((n) => (n + 1) % LINES.length), 3200);
+    return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
     let live = true;
     void loadHomeCounts().then((row) => {
       if (live) setCounts(row);
@@ -437,9 +534,10 @@ export default function Home() {
         <div className="home-hero__mesh" aria-hidden />
         <div className="home-hero__wash" aria-hidden />
         <h1 className="home-hero__title">
-          Your Token
-          <br />
-          is Pure Liquid
+          <span className="home-hero__name">Your Token</span>
+          <span className="home-hero__line" key={turn}>
+            {LINES[turn]}
+          </span>
         </h1>
         <LiquidityScene />
         <div className="home-dash">
@@ -454,13 +552,13 @@ export default function Home() {
           </div>
           <div className="home-dash__stats">
             <div className="home-stat">
-              <div className="home-stat__label">EASY volume</div>
+              <div className="home-stat__label">24h EASY volume</div>
               <div className="home-stat__value">
                 <VolumeFigure row={easyVolume} />
               </div>
             </div>
             <div className="home-stat">
-              <div className="home-stat__label">Flex volume</div>
+              <div className="home-stat__label">24h Flex volume</div>
               <div className="home-stat__value">
                 <VolumeFigure row={flexVolume} />
               </div>
