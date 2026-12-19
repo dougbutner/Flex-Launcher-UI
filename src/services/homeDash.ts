@@ -1,8 +1,9 @@
-import { EASY_SYMBOL, FLEX_PROGRAMS, MON3Y, PROJECT_CORE_TOKENS, alcorTokenId, flexAccount } from "@/config/launch";
+import { EASY_SYMBOL, FLEX_PROGRAMS, MON3Y, PROJECT_CORE_TOKENS, SWAP_ALCOR, alcorTokenId, flexAccount } from "@/config/launch";
 import { loadVolumeBook } from "@/services/alcorMarket";
 import { loadBoardTokens } from "@/services/leaderboardStore";
 import { readLaunches } from "@/services/flexTables";
 import { symbolCodeOf } from "@/services/preflight";
+import { getActions } from "@/services/rpc";
 
 const POOLS = "https://proton.alcor.exchange/api/v2/swap/pools";
 const GLOBAL = "https://proton.alcor.exchange/api/v2/analytics/global";
@@ -11,8 +12,21 @@ export type HomeCounts = {
   launched: number | null;
   presale: number | null;
   holders: number | null;
+  /** EASY transfers in the last 24h. */
+  easy24: number | null;
+  /** Flex transfers that enter the fee path in the last 24h. */
+  flex24: number | null;
+  /** Alcor swap plus spot trades in the last 24h. */
   tx24: number | null;
 };
+
+/** True when this transfer is not one the contract skips before taking a fee. */
+export function flexTaxTransfer(from: string, memo: string, codes: ReadonlySet<string>): boolean {
+  if (codes.has(from)) return false;
+  if (from === SWAP_ALCOR && (memo.startsWith("Dec") || memo.startsWith("Col"))) return false;
+  if (from === "alcor" && memo.startsWith("order c")) return false;
+  return true;
+}
 
 /** `usd` stays empty until at least one real read is in. `partial` means some tokens are still missing. */
 export type VolumeRead = { usd: number | null; partial: boolean };
@@ -186,23 +200,53 @@ async function paintVolumesFromPools(paint: (kind: "easy" | "flex", row: VolumeR
   await Promise.all([easy, flex]);
 }
 
-/** Board totals plus Alcor's published 24h swap count. */
+/** Board totals, EASY sends, flex fee transfers, and Alcor's published 24h trade count. */
 export async function loadHomeCounts(): Promise<HomeCounts> {
-  const [tokens, global] = await Promise.all([
+  const after = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const codes = new Set(FLEX_PROGRAMS.map((p) => flexAccount(p.id)));
+  const [tokens, global, easy, flex24] = await Promise.all([
     loadBoardTokens().catch(() => null),
     fetch(GLOBAL, { signal: AbortSignal.timeout(12000) })
       .then((res) => (res.ok ? (res.json() as Promise<{ swapTransactions?: number; spotTransactions?: number }>) : null))
       .catch(() => null),
+    getActions({ account: MON3Y, filter: `${MON3Y}:transfer`, after, limit: 1 }).catch(() => null),
+    (async () => {
+      let n = 0;
+      for (const code of codes) {
+        let skip = 0;
+        for (;;) {
+          const page = await getActions({
+            account: code,
+            filter: `${code}:transfer`,
+            after,
+            limit: 100,
+            skip,
+          }).catch(() => null);
+          if (!page) return null;
+          for (const row of page.actions) {
+            const data = row.act?.data ?? {};
+            if (flexTaxTransfer(String(data.from ?? ""), String(data.memo ?? ""), codes)) n += 1;
+          }
+          if (page.actions.length < 100) break;
+          skip += page.actions.length;
+          if ((!page.exact && skip >= page.total) || skip >= 20000) return null;
+        }
+      }
+      return n;
+    })(),
   ]);
   const tx24 =
     global && Number.isFinite(Number(global.swapTransactions))
       ? Number(global.swapTransactions) + (Number(global.spotTransactions) || 0)
       : null;
-  if (!tokens) return { launched: null, presale: null, holders: null, tx24 };
+  const easy24 = easy?.exact ? easy.total : null;
+  if (!tokens) return { launched: null, presale: null, holders: null, easy24, flex24, tx24 };
   return {
     launched: tokens.filter((t) => !t.pre).length,
     presale: tokens.filter((t) => t.pre).length,
     holders: tokens.reduce((sum, t) => sum + (t.holders || 0), 0),
+    easy24,
+    flex24,
     tx24,
   };
 }

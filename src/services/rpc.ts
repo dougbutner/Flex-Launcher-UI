@@ -145,7 +145,7 @@ export async function getActions(params: {
   limit?: number;
   skip?: number;
   after?: string;
-}): Promise<{ actions: HyperionAction[]; total: number }> {
+}): Promise<{ actions: HyperionAction[]; total: number; exact: boolean }> {
   let last = "Hyperion failed";
   const q = new URLSearchParams({
     account: params.account,
@@ -163,9 +163,13 @@ export async function getActions(params: {
         last = res.statusText;
         continue;
       }
-      const data = (await res.json()) as { actions?: HyperionAction[]; total?: { value?: number } | number };
+      const data = (await res.json()) as {
+        actions?: HyperionAction[];
+        total?: { value?: number; relation?: string } | number;
+      };
       const total = typeof data.total === "number" ? data.total : data.total?.value ?? 0;
-      return { actions: data.actions ?? [], total };
+      const exact = typeof data.total !== "object" || data.total == null || data.total.relation === "eq";
+      return { actions: data.actions ?? [], total, exact };
     } catch (err) {
       last = err instanceof Error ? err.message : String(err);
     }

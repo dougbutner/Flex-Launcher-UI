@@ -74,7 +74,7 @@
   align-content: stretch;
   gap: 12px;
   min-height: calc(100dvh - var(--tetra-bar-h));
-  padding: 48px clamp(20px, 5vw, 72px) 24px;
+  padding: 48px 0 24px;
   overflow: hidden;
   background: var(--home-void);
 }
@@ -202,6 +202,10 @@
   align-items: center;
   gap: 8px 32px;
   min-height: 0;
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
 }
 
 .home-drop {
@@ -283,7 +287,11 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
   padding-top: 4px;
+  padding-inline: 1rem;
 }
 
 .home-dash__lead {
@@ -323,12 +331,30 @@
 }
 
 .home-dash__stats {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 14px 20px;
   align-items: start;
   padding-top: 16px;
+}
+
+.home-dash__stats::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100vw;
   border-top: 1px solid rgba(244, 247, 244, 0.22);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+@media (min-width: 640px) {
+  .home-hero__top,
+  .home-dash {
+    padding-inline: 1.5rem;
+  }
 }
 
 .home-stat {
@@ -370,6 +396,44 @@
   display: flex;
   align-items: flex-end;
   gap: 0.4rem;
+}
+
+.home-stat__trio {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  font-size: 0.78em;
+  white-space: nowrap;
+}
+
+.home-stat__slash {
+  color: var(--home-dim);
+  font-weight: 400;
+}
+
+.home-stat__bit {
+  position: relative;
+  cursor: help;
+}
+
+.home-stat__bit:hover::after,
+.home-stat__bit:focus-visible::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 2.9rem);
+  z-index: 4;
+  transform: translateX(-50%);
+  padding: 0.2rem 0.45rem;
+  background: #111;
+  color: var(--home-ink);
+  font-family: "Open Sans", sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .home-stat__side {
@@ -670,11 +734,6 @@
 }
 
 @media (max-width: 720px) {
-  .home-hero {
-    padding-left: 20px;
-    padding-right: 20px;
-  }
-
   .home-spread {
     grid-template-rows: auto;
     min-height: 0;
@@ -692,6 +751,10 @@
   .home-dash__stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     row-gap: 18px;
+  }
+
+  .home-stat__trio {
+    font-size: 0.6em;
   }
 
   .home-stat--gauge {

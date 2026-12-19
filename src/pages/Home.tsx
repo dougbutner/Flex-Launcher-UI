@@ -759,9 +759,25 @@ export default function Home() {
               </div>
             </div>
             <div className="home-stat">
-              <div className="home-stat__label">24h transactions</div>
+              <div className="home-stat__label">24h EASY / Flex tax / Alcor</div>
               <div className="home-stat__value">
-                {counts ? countText(counts.tx24) : <Pulse className="mt-1 h-7 w-14" />}
+                {counts ? (
+                  <span className="home-stat__trio">
+                    <span className="home-stat__bit" tabIndex={0} data-tip="EASY">
+                      {countText(counts.easy24)}
+                    </span>
+                    <span className="home-stat__slash">/</span>
+                    <span className="home-stat__bit" tabIndex={0} data-tip="Flex tax">
+                      {countText(counts.flex24)}
+                    </span>
+                    <span className="home-stat__slash">/</span>
+                    <span className="home-stat__bit" tabIndex={0} data-tip="Alcor">
+                      {countText(counts.tx24)}
+                    </span>
+                  </span>
+                ) : (
+                  <Pulse className="mt-1 h-7 w-24" />
+                )}
               </div>
             </div>
           </div>
