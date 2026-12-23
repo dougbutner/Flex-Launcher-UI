@@ -12,6 +12,7 @@ import { ProgramDots } from "@/components/token/ProgramDots";
 import { TokenListingCard } from "@/components/token/TokenListingCard";
 import { TokenTitleStats } from "@/components/token/TokenMarket";
 import { HolderPrefs } from "@/components/token/HolderPrefs";
+import { RainTimes } from "@/components/rain/RainTimes";
 import { TokenPageSkeleton } from "@/components/ui/PageSkeletons";
 import { alcorTokenId, coreLiquidOf, coreTokenOf, explorerAccount, flexMeta, hasAngelChannels, isFlexContractActor, programFromAccount, WRAP_ALCOR } from "@/config/launch";
 import { useWallet } from "@/hooks/useWallet";
@@ -27,6 +28,7 @@ import {
 } from "@/services/launchActions";
 import { listManagerTokens } from "@/services/managerApi";
 import { signRain, storedPayoutAction } from "@/services/rainDefaults";
+import { whenWalletClosed } from "@/components/rain/moneyRain";
 import { rememberRemoteTokenIcon } from "@/services/tokenIcons";
 import { draftFromSources } from "@/services/listingHelper";
 import { findProtonTokenRow } from "@/services/tokenProton";
@@ -65,6 +67,8 @@ export default function Token() {
   const [insider, setInsider] = useState<Record<string, unknown> | null>(null);
   const [holderBalRaw, setHolderBalRaw] = useState(0);
   const [poking, setPoking] = useState<string | null>(null);
+  const pokeLock = useRef(false);
+  const [rainN, setRainN] = useState(1);
   const [pokeMsg, setPokeMsg] = useState<{
     tx?: string;
     err?: string;
@@ -212,7 +216,8 @@ export default function Token() {
   const positionId = Number(pick(launch, "position_id") ?? 0);
 
   const poke = async (kind: "rain" | "checklock" | "pullangel" | "pulljackpot") => {
-    if (!actor) return;
+    if (!actor || pokeLock.current) return;
+    pokeLock.current = true;
     setPoking(kind);
     setPokeMsg({});
     try {
@@ -230,17 +235,20 @@ export default function Token() {
               : drawKind === 2
                 ? finishdrawAction(code, sym)
                 : pulljackpotAction(code, sym);
-      const res = await signRain(transact, action);
+      const res = await signRain(transact, action, kind === "rain" ? rainN : 1);
       setPokeMsg({
         tx: txIdFromResult(res) || "ok",
         ...(kind === "checklock" ? {} : { kind }),
       });
+      await whenWalletClosed();
       void load(true);
     } catch (err) {
       const msg = txErrorMessage(err);
       const hint = hintForError(msg);
       setPokeMsg({ err: hint ? `${msg} - ${hint}` : msg });
     } finally {
+      await whenWalletClosed();
+      pokeLock.current = false;
       setPoking(null);
     }
   };
@@ -367,6 +375,7 @@ export default function Token() {
                 </span>
               </button>
             )}
+            <RainTimes n={rainN} disabled={poking != null} onBump={() => setRainN((n) => (n % 10) + 1)} />
             <details className="inline-flex">
               <summary className="btn btn-outline btn-sm cursor-pointer list-none [&::-webkit-details-marker]:hidden [&::marker]:content-none">
                 Info

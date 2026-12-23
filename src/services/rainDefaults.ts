@@ -92,10 +92,18 @@ function reflectionRaw(stat: Record<string, unknown> | null): { raw: number; pre
  * makeitrain: sign again while a swap cut the slice short and the cursor moved.
  * pullangel / pulljackpot: open the draw, then finishdraw on a later block.
  */
+let rainBusy = false;
+
 export async function signRain(
   transact: (actions: ChainAction[]) => Promise<unknown>,
-  action: ChainAction
+  action: ChainAction,
+  times = 1
 ): Promise<unknown> {
+  if (rainBusy) return;
+  rainBusy = true;
+  try {
+  const n = Math.min(10, Math.max(1, Math.floor(Number(times) || 1)));
+  const copies = Array.from({ length: n }, () => ({ ...action, data: { ...action.data } }));
   if (action.name === "pullangel" || action.name === "pulljackpot") {
     const finish = finishdrawAction(action.account, String(action.data.token_symbol ?? ""));
     let head = 0;
@@ -128,10 +136,10 @@ export async function signRain(
       }
       await new Promise((r) => setTimeout(r, 400));
     }
-    return transact([finish]);
+    return await transact([finish]);
   }
 
-  if (action.name !== "makeitrain") return transact([action]);
+  if (action.name !== "makeitrain" || n > 1) return await transact(copies);
   const symbol = String(action.data.token_symbol ?? "");
   let before = 0;
   try {
@@ -139,7 +147,7 @@ export async function signRain(
   } catch {
     /* still sign the first splash */
   }
-  let res = await transact([action]);
+  let res = await transact(copies);
   let prev = "";
   for (let n = 0; n < 12; n++) {
     let settings: Record<string, unknown> | null = null;
@@ -164,4 +172,7 @@ export async function signRain(
     res = await transact([action]);
   }
   return res;
+  } finally {
+    rainBusy = false;
+  }
 }

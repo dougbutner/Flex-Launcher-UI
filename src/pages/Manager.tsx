@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Field, StatusIcon, TxLink } from "@/components/launch/ui";
 import { AirdropPanel } from "@/components/manager/AirdropPanel";
@@ -35,10 +35,12 @@ import { formatSupplyCommas, parseAsset } from "@/services/assets";
 import { readSettings } from "@/services/flexTables";
 import { payoutAction, ratiosAction, setdistAction, setfeesAction, setminAction, goliveAction, type ChainAction } from "@/services/launchActions";
 import { rainFromRow, signRain, type RainDefaults } from "@/services/rainDefaults";
+import { whenWalletClosed } from "@/components/rain/moneyRain";
 import { hasProjectTax, taxAdjustValid, taxFromSettings, taxSavePlan, type TaxDraft } from "@/services/taxRates";
 import { hintForError, txErrorMessage, txIdFromResult } from "@/services/txParse";
 import { TOKEN_PROTON_TNAME_MAX } from "@/services/tokenProton";
 import { FormPanelSkeleton, ManagerSkeleton } from "@/components/ui/PageSkeletons";
+import { RainTimes } from "@/components/rain/RainTimes";
 
 function formatManagerSupply(raw: string): string {
   const parsed = parseAsset(raw);
@@ -62,6 +64,8 @@ export default function Manager() {
   const [taxMsg, setTaxMsg] = useState("");
   const [taxTx, setTaxTx] = useState<{ label: string; id: string } | null>(null);
   const [raining, setRaining] = useState(false);
+  const rainLock = useRef(false);
+  const [rainN, setRainN] = useState(1);
   const [rainMsg, setRainMsg] = useState("");
   const [rainTx, setRainTx] = useState("");
   const [rain, setRain] = useState<RainDefaults>({ rainMinHold: 0, rainMinPool: 0 });
@@ -378,7 +382,8 @@ export default function Manager() {
   };
 
   const makeItRain = async () => {
-    if (!view || !actor || view.inProgress) return;
+    if (!view || !actor || view.inProgress || rainLock.current) return;
+    rainLock.current = true;
     setRaining(true);
     setRainMsg("");
     setRainTx("");
@@ -391,14 +396,18 @@ export default function Manager() {
           actor,
           flexMeta(view.token.program).payoutSigner,
           rain
-        )
+        ),
+        rainN
       );
       setRainTx(txIdFromResult(res) || "ok");
+      await whenWalletClosed();
     } catch (err) {
       const text = txErrorMessage(err);
       const hint = hintForError(text);
       setRainMsg(hint ? `${text} - ${hint}` : text);
     } finally {
+      await whenWalletClosed();
+      rainLock.current = false;
       setRaining(false);
     }
   };
@@ -593,14 +602,17 @@ export default function Manager() {
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-mono text-lg font-bold">${view.token.symbol}</p>
                     {!view.inProgress ? (
-                      <button
-                        type="button"
-                        className="btn-rain btn-sm"
-                        disabled={raining || busy}
-                        onClick={() => void makeItRain()}
-                      >
-                        {raining ? "Signing…" : "Make it rain"}
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          className="btn-rain btn-sm"
+                          disabled={raining || busy}
+                          onClick={() => void makeItRain()}
+                        >
+                          {raining ? "Signing…" : "Make it rain"}
+                        </button>
+                        <RainTimes n={rainN} disabled={raining || busy} onBump={() => setRainN((n) => (n % 10) + 1)} />
+                      </>
                     ) : null}
                   </div>
                   {rainTx ? (

@@ -1,4 +1,4 @@
-import { EOSIO_TOKEN, SWAP_ALCOR } from "@/config/launch";
+import { EOSIO_TOKEN, SWAP_ALCOR, coreTokenOf } from "@/config/launch";
 import { extendedAsset, zeroAsset } from "@/services/assets";
 import type { LaunchPlan } from "@/services/launchMath";
 
@@ -368,6 +368,19 @@ export function feeoptoutAction(
     name: "feeoptout",
     data: { account, ban_status: banStatus, token_symbol: tokenSymbol },
   };
+}
+
+/** Holder skip-tax. Launch tokens use feeoptout. Core tokens keep their live ABI names. */
+export function optOutAction(tokenContract: string, account: string, tokenSymbol: string): ChainAction {
+  const core = coreTokenOf(tokenContract, tokenSymbol);
+  if (core) {
+    return {
+      account: tokenContract,
+      name: core.optOutAction,
+      data: { account, ban_status: true },
+    };
+  }
+  return feeoptoutAction(tokenContract, account, true, tokenSymbol);
 }
 
 function dustQuantity(precision: number, symbol: string): string {

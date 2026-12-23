@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { DecimalText } from "@/components/Amount";
 import { TxLink } from "@/components/launch/ui";
 import { TokenIcon } from "@/components/TokenIcon";
 import { ProgramDots } from "@/components/token/ProgramDots";
+import { TaxEvasion } from "@/components/bags/TaxEvasion";
+import { RainTimes } from "@/components/rain/RainTimes";
+import { whenWalletClosed } from "@/components/rain/moneyRain";
 import { BagsSkeleton } from "@/components/ui/PageSkeletons";
 import { FLEX_PROGRAMS, PROJECT_CORE_TOKENS, alcorAnalyticsUrl, alcorSwapUrl, coreTokenOf, flexAccount, splashShare, type FlexProgram } from "@/config/launch";
 import { useWallet } from "@/hooks/useWallet";
@@ -94,7 +97,9 @@ export default function Portfolio() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [poking, setPoking] = useState<string | null>(null);
+  const pokeLock = useRef(false);
   const [pokeMsg, setPokeMsg] = useState<Record<string, { tx?: string; err?: string }>>({});
+  const [rainN, setRainN] = useState<Record<string, number>>({});
   const [iconsReady, setIconsReady] = useState(0);
 
   const load = useCallback(async () => {
@@ -271,7 +276,8 @@ export default function Portfolio() {
   }, [load]);
 
   const poke = async (h: Holding, kind: PokeKind) => {
-    if (!actor) return;
+    if (!actor || pokeLock.current) return;
+    pokeLock.current = true;
     const pokeKey = `${h.key}:${kind}`;
     setPoking(pokeKey);
     setPokeMsg((m) => ({ ...m, [h.key]: {} }));
@@ -291,14 +297,17 @@ export default function Portfolio() {
               : h.draw === 2
                 ? finishdrawAction(h.contract, h.symbol)
                 : pulljackpotAction(h.contract, h.symbol);
-      const res = await signRain(transact, action);
+      const res = await signRain(transact, action, kind === "rain" ? rainN[h.key] ?? 1 : 1);
       setPokeMsg((m) => ({ ...m, [h.key]: { tx: txIdFromResult(res) || "ok" } }));
+      await whenWalletClosed();
       void load();
     } catch (err) {
       const msg = txErrorMessage(err);
       const hint = hintForError(msg);
       setPokeMsg((m) => ({ ...m, [h.key]: { err: hint ? `${msg} - ${hint}` : msg } }));
     } finally {
+      await whenWalletClosed();
+      pokeLock.current = false;
       setPoking(null);
     }
   };
@@ -505,6 +514,11 @@ export default function Portfolio() {
                   >
                     {poking === `${h.key}:rain` ? "Signing…" : "Make it rain"}
                   </button>
+                  <RainTimes
+                    n={rainN[h.key] ?? 1}
+                    disabled={busyAny}
+                    onBump={() => setRainN((m) => ({ ...m, [h.key]: ((m[h.key] ?? 1) % 10) + 1 }))}
+                  />
                   {coreTokenOf(h.contract, h.symbol) ? null : (
                   <button
                     type="button"
@@ -557,6 +571,21 @@ export default function Portfolio() {
           })}
         </div>
       )}
+      <TaxEvasion
+        bags={holdings
+          .filter((h) => h.balance > 0)
+          .map((h) => ({
+            key: h.key,
+            contract: h.contract,
+            symbol: h.symbol,
+            optedOut: Boolean(pick(h.flexer, "fee_opted_out")),
+          }))}
+        actor={actor}
+        busy={busy || poking != null}
+        iconsReady={iconsReady}
+        transact={transact}
+        onDone={() => void load()}
+      />
         </>
       )}
     </div>

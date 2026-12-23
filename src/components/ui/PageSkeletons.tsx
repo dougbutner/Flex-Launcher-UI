@@ -43,6 +43,22 @@ export function BagsSkeleton() {
           </div>
         ))}
       </div>
+      <div className="mt-8 space-y-2">
+        <Pulse className="h-4 w-28" />
+        <Pulse className="h-3 w-64" />
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={`tax${i}`} className="card flex items-center justify-between gap-3 p-4">
+            <div className="flex items-center gap-3">
+              <Pulse className="h-9 w-9 rounded-2xl" />
+              <div className="space-y-2">
+                <Pulse className="h-4 w-16" />
+                <Pulse className="h-3 w-24" />
+              </div>
+            </div>
+            <Pulse className="h-6 w-11 rounded-full" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

@@ -21,6 +21,7 @@ import {
   chooserewardAction,
   firstBuySwapAction,
   feeoptoutAction,
+  optOutAction,
   issuerTaxStatusActions,
   inheritanceAction,
   inheritmemoAction,
@@ -90,7 +91,7 @@ import { alcorInventoryItems, createGateItems } from "@/services/preflight";
 import { issuerRange } from "@/services/flexTables";
 import { applyRangeWidth, applyStartMarketCap, fmtPrice, tokenStepValid } from "@/components/launch/draftPlan";
 import { emptyDraft } from "@/hooks/useLaunchDraft";
-import { amountToRaw, formatRainAsset, rainCutShort, reflectionPayFloorRaw } from "@/services/rainDefaults";
+import { amountToRaw, formatRainAsset, rainCutShort, reflectionPayFloorRaw, signRain } from "@/services/rainDefaults";
 import { imageSrc, validImageUrl } from "@/services/tokenLogo";
 import { XTOKEN_FALLBACK, XTOKEN_TOP_N, findProofPoolId } from "@/services/xtokenCatalog";
 import { draftFromManager, managerFromDraft } from "@/services/managerDraft";
@@ -608,6 +609,69 @@ describe("post-launch rain actions", () => {
       data: { token_symbol: "FOO" },
     });
   });
+
+  it("puts the same rain action in the tx once per count", async () => {
+    const seen: unknown[] = [];
+    await signRain(
+      async (actions) => {
+        seen.push(actions);
+        return { transaction_id: "x" };
+      },
+      { account: "mon3y", name: "distribute", data: {} },
+      4
+    );
+    expect(seen).toEqual([
+      Array.from({ length: 4 }, () => ({ account: "mon3y", name: "distribute", data: {} })),
+    ]);
+  });
+
+  it("does not open follow-up makeitrain signatures after a counted batch", async () => {
+    const seen: unknown[] = [];
+    await signRain(
+      async (actions) => {
+        seen.push(actions);
+        return { transaction_id: "x" };
+      },
+      { account: "fl3x", name: "makeitrain", data: { token_symbol: "GEASY", sender: "alice" } },
+      8
+    );
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toEqual(
+      Array.from({ length: 8 }, () => ({
+        account: "fl3x",
+        name: "makeitrain",
+        data: { token_symbol: "GEASY", sender: "alice" },
+      }))
+    );
+  });
+
+  it("drops a second rain signature while the first is still open", async () => {
+    const seen: unknown[] = [];
+    let release: () => void = () => undefined;
+    const first = signRain(
+      async (actions) => {
+        seen.push(actions);
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return { transaction_id: "x" };
+      },
+      { account: "fl3x", name: "makeitrain", data: { token_symbol: "GEASY", sender: "alice" } },
+      8
+    );
+    await Promise.resolve();
+    await signRain(
+      async (actions) => {
+        seen.push(actions);
+        return { transaction_id: "y" };
+      },
+      { account: "fl3x", name: "makeitrain", data: { token_symbol: "GEASY", sender: "alice" } },
+      8
+    );
+    release();
+    await first;
+    expect(seen).toHaveLength(1);
+  });
 });
 
 describe("holder and issuer manage actions", () => {
@@ -674,6 +738,15 @@ describe("holder and issuer manage actions", () => {
       ban_status: true,
       token_symbol: "FOO",
     });
+    expect(optOutAction("3asy", "alice", "FOO")).toEqual(feeoptoutAction("3asy", "alice", true, "FOO"));
+    expect(optOutAction("mon3y", "alice", "EASY")).toEqual({
+      account: "mon3y",
+      name: "noflexzone",
+      data: { account: "alice", ban_status: true },
+    });
+    expect(optOutAction("w3won", "alice", "WON").name).toBe("optoutoftax");
+    expect(optOutAction("gold.mon3y", "alice", "GRAMS").name).toBe("renounce");
+    expect(optOutAction("m3m3", "alice", "MEME").name).toBe("noflexzone");
     expect(issuerTaxStatusActions("for3x", "alice", "bob", false, "FOO", 4)).toEqual([
       feeoptoutAction("for3x", "bob", false, "FOO"),
       {

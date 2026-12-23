@@ -149,7 +149,9 @@ function walletOpen() {
     if (el.childElementCount > 0) return true;
     if (el.shadowRoot && el.shadowRoot.childNodes.length > 0) return true;
   }
-  return Boolean(document.querySelector("dialog[open]"));
+  const hit = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
+  if (hit && (hit.id === "proton-web-ui" || hit.id === "wharfkit-web-ui" || hit.id === "xpr-forge-wharf-ui")) return true;
+  return Boolean(document.querySelector("dialog[open]")) || document.hidden;
 }
 
 /** Resolves once the signing window is gone, plus a short beat so the close finishes. */
@@ -157,8 +159,18 @@ export function whenWalletClosed() {
   return new Promise<void>((resolve) => {
     const start = performance.now();
     const tick = () => {
-      if (!walletOpen() || performance.now() - start > 4000) {
-        window.setTimeout(resolve, 220);
+      if (!walletOpen() || performance.now() - start > 8000) {
+        const swallow = (ev: Event) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+        };
+        window.addEventListener("click", swallow, true);
+        window.addEventListener("pointerup", swallow, true);
+        window.setTimeout(() => {
+          window.removeEventListener("click", swallow, true);
+          window.removeEventListener("pointerup", swallow, true);
+          resolve();
+        }, 400);
         return;
       }
       requestAnimationFrame(tick);

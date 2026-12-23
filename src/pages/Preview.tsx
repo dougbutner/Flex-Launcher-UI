@@ -371,6 +371,9 @@ export default function Preview() {
             <button type="button" className="btn btn-primary btn-sm" disabled>
               Make it rain
             </button>
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-input text-xs font-bold">
+              1
+            </span>
             <button type="button" className="btn btn-outline btn-sm" disabled>
               Check lock
             </button>
@@ -389,6 +392,47 @@ export default function Preview() {
             <span className="font-mono text-xs text-success">tx preview0fa…</span>
           </div>
         </article>
+
+        <div className="mt-8">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold tracking-tight">Tax Evasion</h3>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Skip tax on the tokens you turn on. You give up rain on those tokens, and you cannot turn tax back on yourself.
+              </p>
+            </div>
+            <p className="text-xs text-muted-foreground">all / none</p>
+          </div>
+          <ul className="mt-3 space-y-2">
+            <li className="card flex flex-wrap items-center justify-between gap-3 p-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <TokenIcon contract={PREVIEW_CONTRACT} symbol={PREVIEW_SYMBOL} size={36} rounded="xl" />
+                <div>
+                  <span className="font-mono font-bold">${PREVIEW_SYMBOL}</span>
+                  <div className="text-xs text-muted-foreground">{PREVIEW_CONTRACT} · tax on</div>
+                </div>
+              </div>
+              <span className="relative h-6 w-11 shrink-0 rounded-full border border-input bg-muted">
+                <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-background" />
+              </span>
+            </li>
+            <li className="card flex flex-wrap items-center justify-between gap-3 p-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <TokenIcon contract="mon3y" symbol="EASY" size={36} rounded="xl" />
+                <div>
+                  <span className="font-mono font-bold">$EASY</span>
+                  <div className="text-xs text-muted-foreground">mon3y · opted out</div>
+                </div>
+              </div>
+              <span className="relative h-6 w-11 shrink-0 rounded-full border border-primary bg-primary">
+                <span className="absolute left-5 top-0.5 h-5 w-5 rounded-full bg-background" />
+              </span>
+            </li>
+          </ul>
+          <button type="button" className="btn btn-primary btn-sm mt-3" disabled>
+            Skip tax
+          </button>
+        </div>
       </section>
 
       {/* Leaderboard shapes */}

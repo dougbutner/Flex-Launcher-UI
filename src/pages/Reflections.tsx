@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Amount, DecimalText } from "@/components/Amount";
 import { TokenIcon } from "@/components/TokenIcon";
 import { RainSkeleton } from "@/components/ui/PageSkeletons";
@@ -9,6 +9,7 @@ import { finishdrawAction, pullangelAction, pulljackpotAction } from "@/services
 import { loadDrylands, type Dryland } from "@/services/rainBoard";
 import { signRain, storedPayoutAction } from "@/services/rainDefaults";
 import { rainCash, whenWalletClosed } from "@/components/rain/moneyRain";
+import { RainTimes } from "@/components/rain/RainTimes";
 import { hintForError, txErrorMessage, txIdFromResult } from "@/services/txParse";
 
 function fmtPool(n: number, precision: number): string {
@@ -22,7 +23,9 @@ export default function Reflections() {
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [raining, setRaining] = useState<string | null>(null);
+  const rainLock = useRef(false);
   const [rainMsg, setRainMsg] = useState<Record<string, { tx?: string; err?: string }>>({});
+  const [rainN, setRainN] = useState<Record<string, number>>({});
 
   const load = useCallback(async (force = false) => {
     setBusy(true);
@@ -37,6 +40,7 @@ export default function Reflections() {
   }, []);
 
   const rain = async (d: Dryland, from: HTMLElement, kind: "rain" | "angel" | "jackpot" = "rain") => {
+    if (rainLock.current) return;
     if (kind === "rain" && d.poolRaw < d.floorRaw) return;
     if (kind === "angel" && !(d.angel > 0)) return;
     if (kind === "jackpot" && !(d.jackpot > 0)) return;
@@ -44,6 +48,7 @@ export default function Reflections() {
       void addWebAuthWallet();
       return;
     }
+    rainLock.current = true;
     const box = from.getBoundingClientRect();
     const origin = { x: box.left + box.width / 2, y: box.top };
     const usd = kind === "angel" ? d.px * d.angel : kind === "jackpot" ? d.px * d.jackpot : d.usd * splashShare(d.contract, d.symbol);
@@ -63,7 +68,7 @@ export default function Reflections() {
             : d.rainAction
               ? { account: d.contract, name: d.rainAction, data: {} }
               : await storedPayoutAction(d.contract, d.symbol, actor, flexMeta(d.program ?? "easyflex").payoutSigner);
-      const res = await signRain(transact, action);
+      const res = await signRain(transact, action, kind === "rain" ? rainN[d.key] ?? 1 : 1);
       setRainMsg((m) => ({ ...m, [id]: { tx: txIdFromResult(res) || "ok" } }));
       await whenWalletClosed();
       rainCash(usd, origin);
@@ -73,6 +78,8 @@ export default function Reflections() {
       const hint = hintForError(msg);
       setRainMsg((m) => ({ ...m, [id]: { err: hint ? `${msg} - ${hint}` : msg } }));
     } finally {
+      await whenWalletClosed();
+      rainLock.current = false;
       setRaining(null);
     }
   };
@@ -131,11 +138,11 @@ export default function Reflections() {
                       : "group card flex min-h-[13.5rem] cursor-pointer flex-col transition-colors hover:border-[#1e3a8a] hover:bg-[#1e3a8a] focus:border-[#1e3a8a] focus:bg-[#1e3a8a] focus:outline-none"
                   }
                   onClick={(e) => {
-                    if (below) return;
+                    if (below || raining) return;
                     void rain(d, e.currentTarget);
                   }}
                   onKeyDown={(e) => {
-                    if (below) return;
+                    if (below || raining) return;
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
                       void rain(d, e.currentTarget);
@@ -143,7 +150,19 @@ export default function Reflections() {
                   }}
                 >
                   <div className="flex flex-1 flex-col items-center justify-center px-2 pt-3">
-                    <TokenIcon contract={d.contract} symbol={d.symbol} size={36} />
+                    <div className="flex w-full items-start justify-between">
+                      <span className="h-9 w-9" />
+                      <TokenIcon contract={d.contract} symbol={d.symbol} size={36} />
+                      {below ? (
+                        <span className="h-9 w-9" />
+                      ) : (
+                        <RainTimes
+                          n={rainN[d.key] ?? 1}
+                          disabled={raining != null}
+                          onBump={() => setRainN((m) => ({ ...m, [d.key]: ((m[d.key] ?? 1) % 10) + 1 }))}
+                        />
+                      )}
+                    </div>
                     <span className="mt-2 font-mono text-xl font-black tracking-tight text-foreground group-hover:text-primary group-focus:text-primary sm:text-2xl">
                       {d.symbol}
                     </span>
@@ -282,8 +301,12 @@ function PotSection({
                 tabIndex={0}
                 aria-label={`${call} ${d.symbol}`}
                 className={`group card flex min-h-[13.5rem] cursor-pointer flex-col transition-colors focus:outline-none ${hot}`}
-                onClick={(e) => onCall(d, e.currentTarget)}
+                onClick={(e) => {
+                  if (raining) return;
+                  onCall(d, e.currentTarget);
+                }}
                 onKeyDown={(e) => {
+                  if (raining) return;
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
                     onCall(d, e.currentTarget);

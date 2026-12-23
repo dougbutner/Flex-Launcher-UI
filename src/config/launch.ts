@@ -293,10 +293,10 @@ export type QuotePreset = {
  * Rain actions match the live ABIs.
  */
 export const PROJECT_CORE_TOKENS = [
-  { symbol: "EASY", contract: MON3Y, rainAction: "distribute" as const, program: "easyflex" as const },
-  { symbol: "WON", contract: "w3won", rainAction: "radiate" as const, program: "complexflex" as const },
-  { symbol: "GRAMS", contract: "gold.mon3y", rainAction: "reflect" as const, program: "complexflex" as const },
-  { symbol: "MEME", contract: "m3m3", rainAction: "distribute" as const, program: "easyflex" as const },
+  { symbol: "EASY", contract: MON3Y, rainAction: "distribute" as const, optOutAction: "noflexzone" as const, program: "easyflex" as const },
+  { symbol: "WON", contract: "w3won", rainAction: "radiate" as const, optOutAction: "optoutoftax" as const, program: "complexflex" as const },
+  { symbol: "GRAMS", contract: "gold.mon3y", rainAction: "reflect" as const, optOutAction: "renounce" as const, program: "complexflex" as const },
+  { symbol: "MEME", contract: "m3m3", rainAction: "distribute" as const, optOutAction: "noflexzone" as const, program: "easyflex" as const },
 ] as const;
 
 /** makeitrain share of the reflection pool. EASY, WON, GRAMS, and MEME splash 61.8%. Every other token, including new launches, splashes 38.2%. */
